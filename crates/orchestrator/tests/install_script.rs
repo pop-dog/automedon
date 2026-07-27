@@ -156,7 +156,10 @@ fn downloads_verifies_and_installs_the_binary() {
 
     let run = Command::new(&installed).output().unwrap();
     assert!(run.status.success(), "installed binary not runnable");
-    assert_eq!(String::from_utf8_lossy(&run.stdout).trim(), "automedon 0.1.0");
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout).trim(),
+        "automedon 0.1.0"
+    );
 
     assert!(
         stdout.contains("0.1.0") && stdout.contains(installed.to_str().unwrap()),
@@ -199,7 +202,9 @@ fn rejects_unsupported_architecture() {
         "#!/bin/sh\ncase \"$1\" in\n -s) echo Linux ;;\n -m) echo riscv64 ;;\nesac\n",
     )
     .unwrap();
-    let mut perms = std::fs::metadata(fake.0.join("uname")).unwrap().permissions();
+    let mut perms = std::fs::metadata(fake.0.join("uname"))
+        .unwrap()
+        .permissions();
     use std::os::unix::fs::PermissionsExt;
     perms.set_mode(0o755);
     std::fs::set_permissions(fake.0.join("uname"), perms).unwrap();
@@ -248,9 +253,20 @@ fn resolves_latest_version_from_the_release_api() {
     let api_url = format!("file://{}", api.display());
 
     // No VERSION: the script must read the tag from the API instead.
-    let (code, stdout, stderr) =
-        run_install(&release.0, &home.0, &bin.0, &[("AUTOMEDON_API_URL", &api_url)], &[]);
+    let (code, stdout, stderr) = run_install(
+        &release.0,
+        &home.0,
+        &bin.0,
+        &[("AUTOMEDON_API_URL", &api_url)],
+        &[],
+    );
     assert_eq!(code, 0, "latest resolution failed: {stderr}");
-    assert!(bin.0.join("automedon").exists(), "binary not installed: {stdout}");
-    assert!(stdout.contains("0.1.0"), "missing version in confirmation: {stdout}");
+    assert!(
+        bin.0.join("automedon").exists(),
+        "binary not installed: {stdout}"
+    );
+    assert!(
+        stdout.contains("0.1.0"),
+        "missing version in confirmation: {stdout}"
+    );
 }

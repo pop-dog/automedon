@@ -11,7 +11,8 @@ use crate::graph::gate_key_str;
 /// The effective Budget for `step` in `workflow`, after the cascade (Step
 /// value -> Workflow `default_budget` -> [`DEFAULT_BUDGET`]).
 fn effective_budget(workflow: &Workflow, step: &kernel::Step) -> u32 {
-    step.budget.unwrap_or_else(|| workflow.default_budget.unwrap_or(DEFAULT_BUDGET))
+    step.budget
+        .unwrap_or_else(|| workflow.default_budget.unwrap_or(DEFAULT_BUDGET))
 }
 
 /// The worst-case total Step activation count for a Run of the registry's
@@ -70,15 +71,20 @@ pub fn describe(registry: &Registry) -> String {
         names.sort();
         for name in names {
             let step = &workflow.steps[name];
-            out.push_str(&format!("  step {name} (budget: {})\n", effective_budget(workflow, step)));
+            out.push_str(&format!(
+                "  step {name} (budget: {})\n",
+                effective_budget(workflow, step)
+            ));
             for gate in &step.gates {
                 let target = match &gate.target {
                     GateTarget::Step(s) => format!("step {s}"),
                     GateTarget::Exit(c) => format!("exit {c}"),
                 };
                 match &gate.when {
-                    Some(when) => out
-                        .push_str(&format!("    {} -> {target}  # {when}\n", gate_key_str(&gate.key))),
+                    Some(when) => out.push_str(&format!(
+                        "    {} -> {target}  # {when}\n",
+                        gate_key_str(&gate.key)
+                    )),
                     None => out.push_str(&format!("    {} -> {target}\n", gate_key_str(&gate.key))),
                 }
             }
@@ -201,7 +207,10 @@ workflows:
           - { key: 0, target: { exit: 0 } }
 "#,
         );
-        assert_eq!(worst_case_activations(&reg), Some(u64::from(kernel::DEFAULT_BUDGET)));
+        assert_eq!(
+            worst_case_activations(&reg),
+            Some(u64::from(kernel::DEFAULT_BUDGET))
+        );
     }
 
     #[test]

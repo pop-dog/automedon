@@ -12,22 +12,51 @@ use crate::ir::{GateKey, GateTarget};
 #[derive(Debug, Clone, Serialize)]
 pub enum Event {
     RunStarted,
-    StepEntered { step: String },
-    StepExited { step: String, code: i32 },
-    BudgetConsumed { step: String, remaining: u32 },
-    Exhausted { step: String },
+    StepEntered {
+        step: String,
+    },
+    StepExited {
+        step: String,
+        code: i32,
+    },
+    BudgetConsumed {
+        step: String,
+        remaining: u32,
+    },
+    Exhausted {
+        step: String,
+    },
     /// A Composite Step pushed a Frame for its child `workflow`; `depth` is the
     /// pushed Frame's Depth. Nested inside the Step's `StepEntered`/`StepExited`
     /// bracket.
-    FramePushed { step: String, workflow: String, depth: u32 },
+    FramePushed {
+        step: String,
+        workflow: String,
+        depth: u32,
+    },
     /// The child Frame entered at `step` has been popped (it reached an Exit Gate
     /// or unwound a Fault). The surfaced exit code, if any, follows in the
     /// Composite Step's `StepExited`.
-    FramePopped { step: String, workflow: String },
-    GateTaken { step: String, key: GateKey, target: GateTarget },
-    MessagePassed { from: String, to: String, bytes: usize },
-    FaultRaised { fault: Fault },
-    RunEnded { code: i32 },
+    FramePopped {
+        step: String,
+        workflow: String,
+    },
+    GateTaken {
+        step: String,
+        key: GateKey,
+        target: GateTarget,
+    },
+    MessagePassed {
+        from: String,
+        to: String,
+        bytes: usize,
+    },
+    FaultRaised {
+        fault: Fault,
+    },
+    RunEnded {
+        code: i32,
+    },
 }
 
 /// A framework-detected inability to reach an Exit Gate — never an author-chosen

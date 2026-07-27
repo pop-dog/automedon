@@ -190,7 +190,11 @@ mod tests {
     }
 
     fn gate(key: GateKey, when: Option<&str>) -> Gate {
-        Gate { key, target: GateTarget::Exit(0), when: when.map(str::to_string) }
+        Gate {
+            key,
+            target: GateTarget::Exit(0),
+            when: when.map(str::to_string),
+        }
     }
 
     #[test]
@@ -211,15 +215,19 @@ mod tests {
         let contract = RoutingContract::from_step(&step);
 
         let mut exec = SubprocessExecutor::new();
-        let spawn = StepSpawn { command: "printf '%s' \"$AUTOMEDON_GATES\"", env: &[] };
+        let spawn = StepSpawn {
+            command: "printf '%s' \"$AUTOMEDON_GATES\"",
+            env: &[],
+        };
         let (code, out) = exec.execute(&spawn, &[], "s", 0, &contract, &mut NullSink);
         assert_eq!(code, 0);
 
-        let parsed: Vec<(String, Option<String>)> = serde_json::from_slice::<Vec<RoutingEntryWire>>(&out)
-            .expect("$AUTOMEDON_GATES should parse as the documented JSON array")
-            .into_iter()
-            .map(|e| (e.key, e.when))
-            .collect();
+        let parsed: Vec<(String, Option<String>)> =
+            serde_json::from_slice::<Vec<RoutingEntryWire>>(&out)
+                .expect("$AUTOMEDON_GATES should parse as the documented JSON array")
+                .into_iter()
+                .map(|e| (e.key, e.when))
+                .collect();
         assert_eq!(
             parsed,
             vec![
@@ -244,14 +252,23 @@ mod tests {
         // variables, so a command can read what the engine provided.
         let mut exec = SubprocessExecutor::with_env(vec![
             ("AUTOMEDON_WORKFLOW_DIR".to_string(), PathBuf::from("/wf")),
-            ("AUTOMEDON_RUN_DIR".to_string(), PathBuf::from("/tmp/automedon/runs/abc")),
+            (
+                "AUTOMEDON_RUN_DIR".to_string(),
+                PathBuf::from("/tmp/automedon/runs/abc"),
+            ),
         ]);
         let spawn = StepSpawn {
             command: "printf '%s|%s' \"$AUTOMEDON_WORKFLOW_DIR\" \"$AUTOMEDON_RUN_DIR\"",
             env: &[],
         };
-        let (code, out) =
-            exec.execute(&spawn, &[], "s", 0, &RoutingContract::default(), &mut NullSink);
+        let (code, out) = exec.execute(
+            &spawn,
+            &[],
+            "s",
+            0,
+            &RoutingContract::default(),
+            &mut NullSink,
+        );
         assert_eq!(code, 0);
         assert_eq!(out, b"/wf|/tmp/automedon/runs/abc");
     }
@@ -263,9 +280,18 @@ mod tests {
         // set for it alone.
         let mut exec = SubprocessExecutor::new();
         let env = vec![("CODER_COMMIT_MODEL".to_string(), "sonnet".to_string())];
-        let spawn = StepSpawn { command: "printf '%s' \"$CODER_COMMIT_MODEL\"", env: &env };
-        let (code, out) =
-            exec.execute(&spawn, &[], "s", 0, &RoutingContract::default(), &mut NullSink);
+        let spawn = StepSpawn {
+            command: "printf '%s' \"$CODER_COMMIT_MODEL\"",
+            env: &env,
+        };
+        let (code, out) = exec.execute(
+            &spawn,
+            &[],
+            "s",
+            0,
+            &RoutingContract::default(),
+            &mut NullSink,
+        );
         assert_eq!(code, 0);
         assert_eq!(out, b"sonnet");
     }
@@ -278,9 +304,18 @@ mod tests {
         std::env::set_var("AO_TEST_PRECEDENCE", "inherited");
         let mut exec = SubprocessExecutor::new();
         let env = vec![("AO_TEST_PRECEDENCE".to_string(), "author".to_string())];
-        let spawn = StepSpawn { command: "printf '%s' \"$AO_TEST_PRECEDENCE\"", env: &env };
-        let (code, out) =
-            exec.execute(&spawn, &[], "s", 0, &RoutingContract::default(), &mut NullSink);
+        let spawn = StepSpawn {
+            command: "printf '%s' \"$AO_TEST_PRECEDENCE\"",
+            env: &env,
+        };
+        let (code, out) = exec.execute(
+            &spawn,
+            &[],
+            "s",
+            0,
+            &RoutingContract::default(),
+            &mut NullSink,
+        );
         std::env::remove_var("AO_TEST_PRECEDENCE");
         assert_eq!(code, 0);
         assert_eq!(out, b"author");

@@ -41,7 +41,10 @@ impl RoutingContract {
                     GateKey::Default => "*".to_string(),
                     GateKey::Exhausted | GateKey::Fault => return None,
                 };
-                Some(RoutingEntry { key, when: gate.when.clone() })
+                Some(RoutingEntry {
+                    key,
+                    when: gate.when.clone(),
+                })
             })
             .collect();
         RoutingContract(entries)
@@ -62,7 +65,11 @@ mod tests {
     use crate::ir::{Gate, GateKey, GateTarget, Step, StepBody};
 
     fn gate(key: GateKey, when: Option<&str>) -> Gate {
-        Gate { key, target: GateTarget::Exit(0), when: when.map(str::to_string) }
+        Gate {
+            key,
+            target: GateTarget::Exit(0),
+            when: when.map(str::to_string),
+        }
     }
 
     #[test]

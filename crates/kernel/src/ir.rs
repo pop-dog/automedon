@@ -148,7 +148,12 @@ impl<'de> Deserialize<'de> for Step {
                 )));
             }
         }
-        Ok(Step { body, budget: raw.budget, gates: raw.gates, env })
+        Ok(Step {
+            body,
+            budget: raw.budget,
+            gates: raw.gates,
+            env,
+        })
     }
 }
 
@@ -240,7 +245,9 @@ impl<'de> Deserialize<'de> for EnvScalar {
             where
                 E: de::Error,
             {
-                Err(E::custom("env value is null; write \"\" for an empty string"))
+                Err(E::custom(
+                    "env value is null; write \"\" for an empty string",
+                ))
             }
         }
 
@@ -311,19 +318,24 @@ mod tests {
         .unwrap();
         assert_eq!(
             step.env,
-            vec![("FIRST".to_string(), "a".to_string()), ("SECOND".to_string(), "b".to_string())]
+            vec![
+                ("FIRST".to_string(), "a".to_string()),
+                ("SECOND".to_string(), "b".to_string())
+            ]
         );
     }
 
     #[test]
     fn integer_and_bool_scalars_are_stringified() {
-        let step: Step = serde_json::from_str(
-            r#"{"command": "noop", "gates": [], "env": {"N": 1, "B": true}}"#,
-        )
-        .unwrap();
+        let step: Step =
+            serde_json::from_str(r#"{"command": "noop", "gates": [], "env": {"N": 1, "B": true}}"#)
+                .unwrap();
         assert_eq!(
             step.env,
-            vec![("N".to_string(), "1".to_string()), ("B".to_string(), "true".to_string())]
+            vec![
+                ("N".to_string(), "1".to_string()),
+                ("B".to_string(), "true".to_string())
+            ]
         );
     }
 
@@ -333,7 +345,10 @@ mod tests {
             r#"{"command": "noop", "gates": [], "env": {"BAD": [1, 2]}}"#,
         )
         .unwrap_err();
-        assert!(err.to_string().contains("scalar"), "unexpected error: {err}");
+        assert!(
+            err.to_string().contains("scalar"),
+            "unexpected error: {err}"
+        );
     }
 
     #[test]
@@ -342,7 +357,10 @@ mod tests {
             r#"{"command": "noop", "gates": [], "env": {"BAD": {"nested": 1}}}"#,
         )
         .unwrap_err();
-        assert!(err.to_string().contains("scalar"), "unexpected error: {err}");
+        assert!(
+            err.to_string().contains("scalar"),
+            "unexpected error: {err}"
+        );
     }
 
     #[test]
@@ -356,10 +374,9 @@ mod tests {
 
     #[test]
     fn an_explicit_empty_string_env_value_is_accepted() {
-        let step: Step = serde_json::from_str(
-            r#"{"command": "noop", "gates": [], "env": {"EMPTY": ""}}"#,
-        )
-        .unwrap();
+        let step: Step =
+            serde_json::from_str(r#"{"command": "noop", "gates": [], "env": {"EMPTY": ""}}"#)
+                .unwrap();
         assert_eq!(step.env, vec![("EMPTY".to_string(), String::new())]);
     }
 

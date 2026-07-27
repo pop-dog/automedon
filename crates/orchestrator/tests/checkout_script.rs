@@ -48,7 +48,10 @@ impl TempRepo {
         let path = container.0.join("repo");
         std::fs::create_dir_all(&path).unwrap();
         init_repo(&path);
-        TempRepo { _container: container, path }
+        TempRepo {
+            _container: container,
+            path,
+        }
     }
 }
 
@@ -99,7 +102,9 @@ fn run_checkout(
         .unwrap()
         .write_all(branch.as_bytes())
         .unwrap();
-    let out = child.wait_with_output().expect("failed to wait on checkout.sh");
+    let out = child
+        .wait_with_output()
+        .expect("failed to wait on checkout.sh");
     (
         out.status.code().expect("checkout.sh killed by signal"),
         String::from_utf8_lossy(&out.stdout).into_owned(),
@@ -136,7 +141,10 @@ fn fresh_run_creates_a_worktree_and_moves_the_staged_task_md() {
         "should emit the worktree-absolute TASK.md path"
     );
     assert!(worktree.is_dir(), "worktree directory should exist");
-    assert!(expected_task_md.is_file(), "TASK.md should be moved into the worktree");
+    assert!(
+        expected_task_md.is_file(),
+        "TASK.md should be moved into the worktree"
+    );
     assert_eq!(
         std::fs::read_to_string(&expected_task_md).unwrap(),
         "# Prune race\n"
@@ -186,7 +194,10 @@ fn recovery_reuses_the_existing_worktree_and_branch() {
         Some("# Flaky test, refined\n"),
     );
     assert_eq!(code2, 0, "recovery run should succeed; stderr:\n{stderr2}");
-    assert_eq!(stdout, stdout2, "recovery should re-emit the same TASK.md path");
+    assert_eq!(
+        stdout, stdout2,
+        "recovery should re-emit the same TASK.md path"
+    );
     let refreshed =
         std::fs::read_to_string(worktree.join(".workflows/9-flaky-test/TASK.md")).unwrap();
     assert_eq!(
@@ -214,7 +225,10 @@ fn collision_branch_exists_without_this_issues_task_md_fails_closed() {
         "fix/5-orphan-branch",
         Some("# Orphan\n"),
     );
-    assert_ne!(code, 0, "an existing branch without this issue's TASK.md must fail closed");
+    assert_ne!(
+        code, 0,
+        "an existing branch without this issue's TASK.md must fail closed"
+    );
     assert_eq!(stdout, "", "no path should be emitted on failure");
     assert!(!stderr.is_empty(), "stderr should explain the collision");
 }
@@ -226,9 +240,16 @@ fn collision_unregistered_worktree_directory_fails_closed() {
     std::fs::create_dir_all(&worktree).unwrap();
     let run_dir = TempDir::new("unregistered-run");
 
-    let (code, stdout, stderr) =
-        run_checkout(&repo.path, &run_dir.0, "fix/3-manual-dir", Some("# Manual\n"));
-    assert_ne!(code, 0, "an unregistered directory at the expected path must fail closed");
+    let (code, stdout, stderr) = run_checkout(
+        &repo.path,
+        &run_dir.0,
+        "fix/3-manual-dir",
+        Some("# Manual\n"),
+    );
+    assert_ne!(
+        code, 0,
+        "an unregistered directory at the expected path must fail closed"
+    );
     assert_eq!(stdout, "", "no path should be emitted on failure");
     assert!(!stderr.is_empty(), "stderr should explain the collision");
 }
@@ -242,8 +263,12 @@ fn collision_branch_checked_out_elsewhere_fails_closed() {
     git(&repo.path, &["checkout", "-q", "-b", "fix/7-elsewhere"]);
     let run_dir = TempDir::new("elsewhere-run");
 
-    let (code, stdout, stderr) =
-        run_checkout(&repo.path, &run_dir.0, "fix/7-elsewhere", Some("# Elsewhere\n"));
+    let (code, stdout, stderr) = run_checkout(
+        &repo.path,
+        &run_dir.0,
+        "fix/7-elsewhere",
+        Some("# Elsewhere\n"),
+    );
     assert_ne!(code, 0, "a branch checked out elsewhere must fail closed");
     assert_eq!(stdout, "", "no path should be emitted on failure");
     assert!(!stderr.is_empty(), "stderr should explain the collision");
@@ -280,8 +305,12 @@ fn prune_clears_a_stale_registration_left_by_a_hand_removed_worktree() {
         "sanity: the stale registration should still be present before this run"
     );
 
-    let (code, _stdout, stderr) =
-        run_checkout(&repo.path, &run_dir.0, "fix/14-new-issue", Some("# New issue\n"));
+    let (code, _stdout, stderr) = run_checkout(
+        &repo.path,
+        &run_dir.0,
+        "fix/14-new-issue",
+        Some("# New issue\n"),
+    );
     assert_eq!(code, 0, "checkout should succeed; stderr:\n{stderr}");
 
     let after = Command::new("git")

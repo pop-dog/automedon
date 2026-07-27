@@ -124,11 +124,17 @@ fn step_node_id(workflow_id: &str, step: &str) -> String {
 /// same numeric code exiting two different Workflows earns two distinct
 /// nodes, since they terminate different Runs of the graph.
 fn exit_node_id(workflow_id: &str, code: i32) -> String {
-    format!("wf_{}_exit_{}", sanitize(workflow_id), sanitize(&code.to_string()))
+    format!(
+        "wf_{}_exit_{}",
+        sanitize(workflow_id),
+        sanitize(&code.to_string())
+    )
 }
 
 fn sanitize(s: &str) -> String {
-    s.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect()
+    s.chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+        .collect()
 }
 
 /// Escape text destined for a quoted Mermaid label. Mermaid labels are
@@ -240,7 +246,10 @@ workflows:
         );
         let text = render(&reg);
         assert!(text.contains("wf_main_exit_0((\"exit 0\"))"), "{text}");
-        assert!(text.contains("wf_main_a -->|\"0\"| wf_main_exit_0"), "{text}");
+        assert!(
+            text.contains("wf_main_a -->|\"0\"| wf_main_exit_0"),
+            "{text}"
+        );
     }
 
     #[test]

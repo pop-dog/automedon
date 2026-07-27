@@ -56,10 +56,7 @@ fn release_workflow_attaches_the_installer_assets() {
     let body = read_workflow();
     // The os-arch labels the installer derives from `uname`.
     for label in ["linux-x86_64", "linux-aarch64", "darwin-aarch64"] {
-        assert!(
-            body.contains(label),
-            "missing release asset for {label}"
-        );
+        assert!(body.contains(label), "missing release asset for {label}");
     }
     assert!(
         body.contains("automedon-") && body.contains(".tar.gz"),

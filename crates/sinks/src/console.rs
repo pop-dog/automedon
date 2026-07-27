@@ -52,19 +52,29 @@ fn render(event: &Event) -> String {
     match event {
         Event::RunStarted => format!("{B}● RUN started{R}"),
         Event::StepEntered { step } => format!("  {B}▶ enter{R} {step}"),
-        Event::StepExited { step, code } => format!("  {D}■ exit{R}  {step} {D}->{R} code {B}{code}{R}"),
+        Event::StepExited { step, code } => {
+            format!("  {D}■ exit{R}  {step} {D}->{R} code {B}{code}{R}")
+        }
         Event::BudgetConsumed { step, remaining } => {
             format!("  {D}· budget {step}: {remaining} left{R}")
         }
         Event::Exhausted { step } => format!("  {B}⊘ EXHAUSTED{R} {step} {D}(budget spent){R}"),
-        Event::FramePushed { step, workflow, depth } => {
+        Event::FramePushed {
+            step,
+            workflow,
+            depth,
+        } => {
             format!("  {B}╆ push{R} {step} {D}->{R} {workflow} {D}(depth {depth}){R}")
         }
         Event::FramePopped { step, workflow } => {
             format!("  {D}╄ pop{R}   {step} {D}<-{R} {workflow}")
         }
         Event::GateTaken { step, key, target } => {
-            format!("  {D}↳ gate{R} {step} {D}[{}]{R} {D}->{R} {}", fmt_key(key), fmt_target(target))
+            format!(
+                "  {D}↳ gate{R} {step} {D}[{}]{R} {D}->{R} {}",
+                fmt_key(key),
+                fmt_target(target)
+            )
         }
         Event::MessagePassed { from, to, bytes } => {
             format!("  {D}✉ message {from} -> {to} ({bytes} bytes){R}")

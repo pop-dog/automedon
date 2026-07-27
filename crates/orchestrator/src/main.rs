@@ -79,8 +79,7 @@ Run `automedon <command> --help` for command-specific usage.";
 
 /// Usage for the `run` subcommand alone. Printed for `run --help` (stdout) or a
 /// `run` invocation missing its Workflow path (stderr).
-const RUN_USAGE: &str =
-    "usage: automedon run <workflow.yaml> [--message <text>] [--dry-run]";
+const RUN_USAGE: &str = "usage: automedon run <workflow.yaml> [--message <text>] [--dry-run]";
 
 /// Usage for the `validate` subcommand alone. Printed for `validate --help`
 /// (stdout) or a `validate` invocation missing its Workflow path (stderr).
@@ -201,7 +200,15 @@ impl Cli {
         }
 
         match path {
-            Some(path) => Ok(Cli { path, message, quiet, log_dir, keep, max_depth, dry_run }),
+            Some(path) => Ok(Cli {
+                path,
+                message,
+                quiet,
+                log_dir,
+                keep,
+                max_depth,
+                dry_run,
+            }),
             None => Err(UsageError),
         }
     }
@@ -308,7 +315,10 @@ fn main() {
     // before the first Step runs; a Run whose scratch cannot be made still runs.
     let run_dir = sinks::run_scratch_dir(&std::env::temp_dir(), &run_id.to_string());
     if let Err(e) = std::fs::create_dir_all(&run_dir) {
-        eprintln!("warning: cannot create run directory at {}: {e}", run_dir.display());
+        eprintln!(
+            "warning: cannot create run directory at {}: {e}",
+            run_dir.display()
+        );
     }
 
     // The Step environment: the ambient, Run-constant context every Step
@@ -338,11 +348,19 @@ fn main() {
     let mut sink = Tee::new(sink_chain);
     let mut executor = SubprocessExecutor::with_env(environment);
 
-    let max_depth =
-        sinks::resolve_max_depth(cli.max_depth.as_deref(), env_var("AUTOMEDON_MAX_DEPTH").as_deref());
+    let max_depth = sinks::resolve_max_depth(
+        cli.max_depth.as_deref(),
+        env_var("AUTOMEDON_MAX_DEPTH").as_deref(),
+    );
     let run_config = RunConfig::default().with_max_depth(max_depth);
 
-    let outcome = kernel::run(&registry, &initial_message, &run_config, &mut executor, &mut sink);
+    let outcome = kernel::run(
+        &registry,
+        &initial_message,
+        &run_config,
+        &mut executor,
+        &mut sink,
+    );
 
     // On a failed Run — a non-zero exit or a Fault — point the operator at the
     // ephemeral Run Directory, the engine's live counterpart to the startup
@@ -368,7 +386,10 @@ fn env_var(name: &str) -> Option<String> {
 /// `registry.root` (`<canonical path>#<name>`, see `loader::make_id`) rather
 /// than threaded separately through the `WorkflowSource` trait.
 fn root_path(registry: &Registry) -> &str {
-    registry.root.rsplit_once('#').map_or(registry.root.as_str(), |(path, _)| path)
+    registry
+        .root
+        .rsplit_once('#')
+        .map_or(registry.root.as_str(), |(path, _)| path)
 }
 
 // Tests for the YAML front-end live here (where the format dependency lives), not
@@ -406,7 +427,10 @@ mod tests {
     fn parse_rejects_an_unknown_subcommand() {
         // The workflow path is no longer accepted as the bare first argument; it
         // reads as an unknown subcommand.
-        assert_eq!(Cli::parse(&args(&["wf.yaml"])), Invocation::Usage(super::TOP_USAGE));
+        assert_eq!(
+            Cli::parse(&args(&["wf.yaml"])),
+            Invocation::Usage(super::TOP_USAGE)
+        );
     }
 
     #[test]
@@ -420,14 +444,20 @@ mod tests {
     #[test]
     fn parse_top_level_help_flags_request_top_usage() {
         for flag in ["help", "--help", "-h"] {
-            assert_eq!(Cli::parse(&args(&[flag])), Invocation::Help(super::TOP_USAGE));
+            assert_eq!(
+                Cli::parse(&args(&[flag])),
+                Invocation::Help(super::TOP_USAGE)
+            );
         }
     }
 
     #[test]
     fn parse_run_help_flags_request_run_usage() {
         for flag in ["--help", "-h"] {
-            assert_eq!(Cli::parse(&args(&["run", flag])), Invocation::Help(super::RUN_USAGE));
+            assert_eq!(
+                Cli::parse(&args(&["run", flag])),
+                Invocation::Help(super::RUN_USAGE)
+            );
         }
     }
 
@@ -453,13 +483,19 @@ mod tests {
 
     #[test]
     fn parse_graph_without_a_positional_is_a_usage_error() {
-        assert_eq!(Cli::parse(&args(&["graph"])), Invocation::Usage(super::GRAPH_USAGE));
+        assert_eq!(
+            Cli::parse(&args(&["graph"])),
+            Invocation::Usage(super::GRAPH_USAGE)
+        );
     }
 
     #[test]
     fn parse_graph_help_flags_request_graph_usage() {
         for flag in ["--help", "-h"] {
-            assert_eq!(Cli::parse(&args(&["graph", flag])), Invocation::Help(super::GRAPH_USAGE));
+            assert_eq!(
+                Cli::parse(&args(&["graph", flag])),
+                Invocation::Help(super::GRAPH_USAGE)
+            );
         }
     }
 
@@ -473,7 +509,10 @@ mod tests {
 
     #[test]
     fn parse_validate_without_a_positional_is_a_usage_error() {
-        assert_eq!(Cli::parse(&args(&["validate"])), Invocation::Usage(super::VALIDATE_USAGE));
+        assert_eq!(
+            Cli::parse(&args(&["validate"])),
+            Invocation::Usage(super::VALIDATE_USAGE)
+        );
     }
 
     #[test]
@@ -503,7 +542,15 @@ mod tests {
 
     #[test]
     fn parse_captures_flags_before_the_positional() {
-        let cli = run(&["run", "-q", "--log-dir", "/tmp/runs", "--keep", "5", "wf.yaml"]);
+        let cli = run(&[
+            "run",
+            "-q",
+            "--log-dir",
+            "/tmp/runs",
+            "--keep",
+            "5",
+            "wf.yaml",
+        ]);
         assert_eq!(cli.path, std::path::PathBuf::from("wf.yaml"));
         assert!(cli.quiet);
         assert_eq!(cli.log_dir.as_deref(), Some("/tmp/runs"));
@@ -530,11 +577,26 @@ mod tests {
 
     #[test]
     fn parses_every_gate_key_form() {
-        assert_eq!(serde_yaml::from_str::<GateKey>("0").unwrap(), GateKey::Code(0));
-        assert_eq!(serde_yaml::from_str::<GateKey>("-1").unwrap(), GateKey::Code(-1));
-        assert_eq!(serde_yaml::from_str::<GateKey>("'*'").unwrap(), GateKey::Default);
-        assert_eq!(serde_yaml::from_str::<GateKey>("EXHAUSTED").unwrap(), GateKey::Exhausted);
-        assert_eq!(serde_yaml::from_str::<GateKey>("FAULT").unwrap(), GateKey::Fault);
+        assert_eq!(
+            serde_yaml::from_str::<GateKey>("0").unwrap(),
+            GateKey::Code(0)
+        );
+        assert_eq!(
+            serde_yaml::from_str::<GateKey>("-1").unwrap(),
+            GateKey::Code(-1)
+        );
+        assert_eq!(
+            serde_yaml::from_str::<GateKey>("'*'").unwrap(),
+            GateKey::Default
+        );
+        assert_eq!(
+            serde_yaml::from_str::<GateKey>("EXHAUSTED").unwrap(),
+            GateKey::Exhausted
+        );
+        assert_eq!(
+            serde_yaml::from_str::<GateKey>("FAULT").unwrap(),
+            GateKey::Fault
+        );
     }
 
     #[test]
@@ -586,11 +648,17 @@ steps:
     fn parses_both_step_body_forms() {
         // A leaf names `command:`; a Composite names `workflow:`. The flat shim
         // maps each onto the StepBody sum type.
-        match serde_yaml::from_str::<Step>("{ command: \"exit 0\" }").unwrap().body {
+        match serde_yaml::from_str::<Step>("{ command: \"exit 0\" }")
+            .unwrap()
+            .body
+        {
             StepBody::Command(c) => assert_eq!(c, "exit 0"),
             other => panic!("expected Command, got {other:?}"),
         }
-        match serde_yaml::from_str::<Step>("{ workflow: reviewer }").unwrap().body {
+        match serde_yaml::from_str::<Step>("{ workflow: reviewer }")
+            .unwrap()
+            .body
+        {
             StepBody::Workflow(id) => assert_eq!(id, "reviewer"),
             other => panic!("expected Workflow, got {other:?}"),
         }
@@ -654,7 +722,8 @@ workflows:
                 .target
                 .clone()
         };
-        let routes_to_step = |t: GateTarget, name: &str| matches!(t, GateTarget::Step(s) if s == name);
+        let routes_to_step =
+            |t: GateTarget, name: &str| matches!(t, GateTarget::Step(s) if s == name);
         let exits_with = |t: GateTarget, code: i32| matches!(t, GateTarget::Exit(c) if c == code);
 
         // Top level: `develop` (a Composite Step over the `develop` sub-Workflow)
@@ -665,7 +734,10 @@ workflows:
             StepBody::Workflow(id) => assert_eq!(id, "develop"),
             other => panic!("expected develop to be a Composite Step, got {other:?}"),
         }
-        assert!(routes_to_step(target(coder, "develop", GateKey::Code(0)), "commit"));
+        assert!(routes_to_step(
+            target(coder, "develop", GateKey::Code(0)),
+            "commit"
+        ));
         assert!(exits_with(target(coder, "develop", GateKey::Default), 90));
         assert!(exits_with(target(coder, "commit", GateKey::Code(0)), 0));
 
@@ -677,11 +749,23 @@ workflows:
         let develop = &reg.workflows["develop"];
         assert_eq!(develop.entry, "code");
         assert_eq!(develop.steps["code"].budget, Some(3));
-        assert!(routes_to_step(target(develop, "code", GateKey::Code(0)), "build-test"));
+        assert!(routes_to_step(
+            target(develop, "code", GateKey::Code(0)),
+            "build-test"
+        ));
         assert!(exits_with(target(develop, "code", GateKey::Exhausted), 90));
-        assert!(routes_to_step(target(develop, "build-test", GateKey::Code(0)), "review"));
-        assert!(routes_to_step(target(develop, "build-test", GateKey::Default), "code"));
+        assert!(routes_to_step(
+            target(develop, "build-test", GateKey::Code(0)),
+            "review"
+        ));
+        assert!(routes_to_step(
+            target(develop, "build-test", GateKey::Default),
+            "code"
+        ));
         assert!(exits_with(target(develop, "review", GateKey::Code(0)), 0));
-        assert!(routes_to_step(target(develop, "review", GateKey::Code(1)), "code"));
+        assert!(routes_to_step(
+            target(develop, "review", GateKey::Code(1)),
+            "code"
+        ));
     }
 }
