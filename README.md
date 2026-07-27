@@ -186,9 +186,9 @@ Flags (each with an environment fallback):
 
 | Flag | Env | Effect |
 | --- | --- | --- |
-| `--log-dir <dir>` | `AGENT_ORCHESTRATOR_LOG_DIR` | Write Run directories under `<dir>` instead of the default. |
-| `--keep <n>` | `AGENT_ORCHESTRATOR_KEEP` | Retain the newest `n` Runs, pruning oldest first at startup (default 100, minimum 1). |
-| `--max-depth <n>` | `AGENT_ORCHESTRATOR_MAX_DEPTH` | Cap how deeply Composite Steps may nest (default 10, minimum 1). |
+| `--log-dir <dir>` | `AUTOMEDON_LOG_DIR` | Write Run directories under `<dir>` instead of the default. |
+| `--keep <n>` | `AUTOMEDON_KEEP` | Retain the newest `n` Runs, pruning oldest first at startup (default 100, minimum 1). |
+| `--max-depth <n>` | `AUTOMEDON_MAX_DEPTH` | Cap how deeply Composite Steps may nest (default 10, minimum 1). |
 | `-q`, `--quiet` | — | Suppress the live tee of Step output; the control trace still prints. |
 
 ## Building workflows with AI

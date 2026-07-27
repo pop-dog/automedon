@@ -291,16 +291,13 @@ fn main() {
 
     // Choose the runs directory, then mint this Run's UUIDv7 ID and hand its
     // directory to the file Sink. The Kernel stays unaware of Run identity.
-    let log_override = cli.log_dir.or_else(|| env_var("AGENT_ORCHESTRATOR_LOG_DIR"));
+    let log_override = cli.log_dir.or_else(|| env_var("AUTOMEDON_LOG_DIR"));
     let runs_dir = sinks::runs_dir(
         log_override.as_deref(),
         env_var("XDG_STATE_HOME").as_deref(),
         env_var("HOME").as_deref(),
     );
-    let keep = sinks::resolve_keep(
-        cli.keep.as_deref(),
-        env_var("AGENT_ORCHESTRATOR_KEEP").as_deref(),
-    );
+    let keep = sinks::resolve_keep(cli.keep.as_deref(), env_var("AUTOMEDON_KEEP").as_deref());
 
     let run_id = uuid::Uuid::now_v7();
     let log_dir = runs_dir.join(run_id.to_string());
@@ -341,10 +338,8 @@ fn main() {
     let mut sink = Tee::new(sink_chain);
     let mut executor = SubprocessExecutor::with_env(environment);
 
-    let max_depth = sinks::resolve_max_depth(
-        cli.max_depth.as_deref(),
-        env_var("AGENT_ORCHESTRATOR_MAX_DEPTH").as_deref(),
-    );
+    let max_depth =
+        sinks::resolve_max_depth(cli.max_depth.as_deref(), env_var("AUTOMEDON_MAX_DEPTH").as_deref());
     let run_config = RunConfig::default().with_max_depth(max_depth);
 
     let outcome = kernel::run(&registry, &initial_message, &run_config, &mut executor, &mut sink);
