@@ -97,7 +97,7 @@ The ephemeral `$AUTOMEDON_RUN_DIR` scratch is *separate* from this durable log: 
 | Flag | Env | Effect |
 | --- | --- | --- |
 | `--message <text>` | — | Seed the entry Step (wins over piped stdin). |
-| `--log-dir <dir>` | `AGENT_ORCHESTRATOR_LOG_DIR` | Write Run log directories under `<dir>` instead of the default. |
-| `--keep <n>` | `AGENT_ORCHESTRATOR_KEEP` | Retain the newest `n` Runs, pruning oldest first at startup (default 100, minimum 1). |
-| `--max-depth <n>` | `AGENT_ORCHESTRATOR_MAX_DEPTH` | Cap the Frame stack depth (recursion guard; minimum 1). |
+| `--log-dir <dir>` | `AUTOMEDON_LOG_DIR` | Write Run log directories under `<dir>` instead of the default. |
+| `--keep <n>` | `AUTOMEDON_KEEP` | Retain the newest `n` Runs, pruning oldest first at startup (default 100, minimum 1). |
+| `--max-depth <n>` | `AUTOMEDON_MAX_DEPTH` | Cap the Frame stack depth (recursion guard; minimum 1). |
 | `-q`, `--quiet` | — | Suppress the live tee of Step output; the control trace still prints. |
