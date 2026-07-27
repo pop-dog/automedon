@@ -1,0 +1,9 @@
+# Revisions to skip when running `git blame`, because they only moved
+# whitespace. Enable locally with:
+#
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+#
+# GitHub honours this file automatically.
+
+# style: Adopt rustfmt across the workspace
+c79748c0af361a76ae49d94eda0f4d6432961c73
