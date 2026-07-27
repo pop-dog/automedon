@@ -80,7 +80,10 @@ fn sole_run_dir(log_dir: &Path) -> PathBuf {
 fn run_scratch_dir(log_dir: &Path) -> PathBuf {
     let run_id = sole_run_dir(log_dir);
     let run_id = run_id.file_name().unwrap().to_str().unwrap();
-    std::env::temp_dir().join("automedon").join("runs").join(run_id)
+    std::env::temp_dir()
+        .join("automedon")
+        .join("runs")
+        .join(run_id)
 }
 
 /// The repo working tree the Steps operate on (cwd of a Run, per `run_coder`).
@@ -160,7 +163,10 @@ fn transient_build_failure_is_retried_then_succeeds() {
     assert_eq!(
         run_coder_logging_to(
             &log_dir.0,
-            &[("CODER_STUB_BUILD", "fail-once"), ("CODER_STUB_REVIEW", "clean")],
+            &[
+                ("CODER_STUB_BUILD", "fail-once"),
+                ("CODER_STUB_REVIEW", "clean")
+            ],
         ),
         0
     );

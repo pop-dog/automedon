@@ -66,7 +66,12 @@ impl FileSink {
             .create(true)
             .append(true)
             .open(dir.join(EVENTS_FILE))?;
-        Ok(FileSink { dir, events, seq: 0, referenced: HashSet::new() })
+        Ok(FileSink {
+            dir,
+            events,
+            seq: 0,
+            referenced: HashSet::new(),
+        })
     }
 
     /// Record the populated Step environment once, as orchestrator-owned run
@@ -77,7 +82,12 @@ impl FileSink {
     pub fn record_environment(&self, environment: &[(String, PathBuf)]) {
         let environment: serde_json::Map<String, serde_json::Value> = environment
             .iter()
-            .map(|(k, v)| (k.clone(), serde_json::Value::from(v.to_string_lossy().into_owned())))
+            .map(|(k, v)| {
+                (
+                    k.clone(),
+                    serde_json::Value::from(v.to_string_lossy().into_owned()),
+                )
+            })
             .collect();
         let meta = serde_json::json!({ "environment": environment });
         if let Ok(text) = serde_json::to_string(&meta) {
@@ -136,7 +146,12 @@ impl Sink for FileSink {
             let record = OutputRecord {
                 seq,
                 ts,
-                output: OutputRef { step, activation, stream, file: &name },
+                output: OutputRef {
+                    step,
+                    activation,
+                    stream,
+                    file: &name,
+                },
             };
             if let Ok(line) = serde_json::to_string(&record) {
                 let _ = self.write_line(&line);
@@ -180,7 +195,9 @@ mod tests {
     /// Parse every line of a Run's events.jsonl into JSON values.
     fn read_jsonl(run_dir: &Path) -> Vec<serde_json::Value> {
         let text = std::fs::read_to_string(run_dir.join("events.jsonl")).unwrap();
-        text.lines().map(|l| serde_json::from_str(l).unwrap()).collect()
+        text.lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect()
     }
 
     #[test]
@@ -221,7 +238,10 @@ mod tests {
         // sidecar filename so the bulk bytes are discoverable from the log.
         let files: Vec<String> = read_jsonl(&run_dir)
             .iter()
-            .filter_map(|r| r.get("output").map(|o| o["file"].as_str().unwrap().to_string()))
+            .filter_map(|r| {
+                r.get("output")
+                    .map(|o| o["file"].as_str().unwrap().to_string())
+            })
             .collect();
         assert_eq!(files.len(), 2);
         assert!(files.contains(&"build.0.stderr".to_string()));
@@ -238,15 +258,20 @@ mod tests {
             let sink = FileSink::create(run_dir.clone()).unwrap();
             sink.record_environment(&[
                 ("AUTOMEDON_WORKFLOW_DIR".to_string(), PathBuf::from("/wf")),
-                ("AUTOMEDON_RUN_DIR".to_string(), PathBuf::from("/tmp/runs/abc")),
+                (
+                    "AUTOMEDON_RUN_DIR".to_string(),
+                    PathBuf::from("/tmp/runs/abc"),
+                ),
             ]);
         }
         // The Step environment lands in an orchestrator-owned metadata file, not
         // in the Kernel's events.jsonl.
-        assert!(!run_dir.join("events.jsonl").exists() || {
-            let log = std::fs::read_to_string(run_dir.join("events.jsonl")).unwrap();
-            !log.contains("AUTOMEDON_RUN_DIR")
-        });
+        assert!(
+            !run_dir.join("events.jsonl").exists() || {
+                let log = std::fs::read_to_string(run_dir.join("events.jsonl")).unwrap();
+                !log.contains("AUTOMEDON_RUN_DIR")
+            }
+        );
         let meta: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(run_dir.join("meta.json")).unwrap())
                 .unwrap();

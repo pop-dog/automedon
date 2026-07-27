@@ -99,7 +99,13 @@ fn run_commit(
     task_path: &std::path::Path,
     fake_claude_dir: Option<&std::path::Path>,
 ) -> (i32, String, String) {
-    run_commit_from(repo, run_dir, &task_path.display().to_string(), fake_claude_dir, &[])
+    run_commit_from(
+        repo,
+        run_dir,
+        &task_path.display().to_string(),
+        fake_claude_dir,
+        &[],
+    )
 }
 
 /// Like `run_commit`, but lets the caller give the in-Message task path as a
@@ -492,7 +498,10 @@ fn commit_model_arg(extra_env: &[(&str, &str)]) -> Option<String> {
 #[test]
 fn declared_model_reaches_claude_model_flag() {
     // The per-Step `model` env (issue #58) is what `claude --model` receives.
-    assert_eq!(commit_model_arg(&[("model", "opus")]).as_deref(), Some("opus"));
+    assert_eq!(
+        commit_model_arg(&[("model", "opus")]).as_deref(),
+        Some("opus")
+    );
 }
 
 #[test]

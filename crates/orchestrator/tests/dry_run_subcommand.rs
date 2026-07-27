@@ -26,9 +26,18 @@ fn dry_run_prints_the_root_path_exactly_once_and_display_ids_per_workflow() {
 
     let canonical_str = canonical.to_str().unwrap();
     let occurrences = stdout.matches(canonical_str).count();
-    assert_eq!(occurrences, 1, "root path should appear exactly once: {stdout}");
-    assert!(stdout.contains("workflow coder (entry: develop)"), "{stdout}");
-    assert!(stdout.contains("workflow develop (entry: code)"), "{stdout}");
+    assert_eq!(
+        occurrences, 1,
+        "root path should appear exactly once: {stdout}"
+    );
+    assert!(
+        stdout.contains("workflow coder (entry: develop)"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains("workflow develop (entry: code)"),
+        "{stdout}"
+    );
 }
 
 #[test]
@@ -38,6 +47,12 @@ fn dry_run_of_a_cross_file_registry_labels_the_child_with_a_relative_path() {
     assert_eq!(out.status.code(), Some(0));
     let stdout = String::from_utf8(out.stdout).unwrap();
 
-    assert!(stdout.contains("workflow autocoder (entry: setup)"), "{stdout}");
-    assert!(stdout.contains("workflow coder.yaml#coder (entry: develop)"), "{stdout}");
+    assert!(
+        stdout.contains("workflow autocoder (entry: setup)"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains("workflow coder.yaml#coder (entry: develop)"),
+        "{stdout}"
+    );
 }

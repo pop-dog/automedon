@@ -29,7 +29,9 @@ pub struct RunConfig {
 
 impl Default for RunConfig {
     fn default() -> Self {
-        Self { max_depth: DEFAULT_MAX_DEPTH }
+        Self {
+            max_depth: DEFAULT_MAX_DEPTH,
+        }
     }
 }
 
@@ -63,7 +65,15 @@ pub fn run(
 ) -> Result<i32, Fault> {
     sink.emit(&Event::RunStarted);
     // The root Frame is Depth 1; a Composite push makes its child Depth 2, etc.
-    match run_frame(registry, &registry.root, 1, initial_message, config, executor, sink) {
+    match run_frame(
+        registry,
+        &registry.root,
+        1,
+        initial_message,
+        config,
+        executor,
+        sink,
+    ) {
         Ok((code, _out)) => {
             sink.emit(&Event::RunEnded { code });
             Ok(code)
@@ -138,10 +148,19 @@ fn run_frame(
         // Exit Gate — which routes through the same code/Default Gates. A child's
         // Fault is the one path that routes through the FAULT Gate instead.
         let gate: &Gate = if remaining[current] == 0 {
-            sink.emit(&Event::Exhausted { step: current.to_string() });
+            sink.emit(&Event::Exhausted {
+                step: current.to_string(),
+            });
             match find_gate(step, &GateKey::Exhausted) {
                 Some(g) => g,
-                None => return raise(sink, Fault::UnhandledExhaustion { step: current.to_string() }),
+                None => {
+                    return raise(
+                        sink,
+                        Fault::UnhandledExhaustion {
+                            step: current.to_string(),
+                        },
+                    )
+                }
             }
         } else {
             *remaining.get_mut(current).unwrap() -= 1;
@@ -149,7 +168,9 @@ fn run_frame(
                 step: current.to_string(),
                 remaining: remaining[current],
             });
-            sink.emit(&Event::StepEntered { step: current.to_string() });
+            sink.emit(&Event::StepEntered {
+                step: current.to_string(),
+            });
 
             match &step.body {
                 StepBody::Command(command) => {
@@ -158,21 +179,40 @@ fn run_frame(
                     // Project the leaf's routing contract once and hand it across
                     // the seam: "here is how your exit code will be routed."
                     let contract = RoutingContract::from_step(step);
-                    let spawn = StepSpawn { command, env: &step.env };
+                    let spawn = StepSpawn {
+                        command,
+                        env: &step.env,
+                    };
                     let (code, out) =
                         executor.execute(&spawn, &message, current, activation, &contract, sink);
-                    sink.emit(&Event::StepExited { step: current.to_string(), code });
+                    sink.emit(&Event::StepExited {
+                        step: current.to_string(),
+                        code,
+                    });
                     message = out;
                     match route(step, code) {
                         Some(g) => g,
-                        None => return raise(sink, Fault::UnhandledOutcome { step: current.to_string(), code }),
+                        None => {
+                            return raise(
+                                sink,
+                                Fault::UnhandledOutcome {
+                                    step: current.to_string(),
+                                    code,
+                                },
+                            )
+                        }
                     }
                 }
                 StepBody::Workflow(child) => {
                     // Entering a Composite Step pushes a Frame; the Depth cap is a
                     // Run policy, and overflow is an uncatchable Fault.
                     if depth >= config.max_depth {
-                        return raise(sink, Fault::DepthOverflow { workflow: child.clone() });
+                        return raise(
+                            sink,
+                            Fault::DepthOverflow {
+                                workflow: child.clone(),
+                            },
+                        );
                     }
                     sink.emit(&Event::FramePushed {
                         step: current.to_string(),
@@ -189,11 +229,22 @@ fn run_frame(
                         Ok((code, out)) => {
                             // The child reached an Exit Gate; surface its code and
                             // route it through the parent exactly as a leaf's.
-                            sink.emit(&Event::StepExited { step: current.to_string(), code });
+                            sink.emit(&Event::StepExited {
+                                step: current.to_string(),
+                                code,
+                            });
                             message = out;
                             match route(step, code) {
                                 Some(g) => g,
-                                None => return raise(sink, Fault::UnhandledOutcome { step: current.to_string(), code }),
+                                None => {
+                                    return raise(
+                                        sink,
+                                        Fault::UnhandledOutcome {
+                                            step: current.to_string(),
+                                            code,
+                                        },
+                                    )
+                                }
                             }
                         }
                         Err(fault) => {
@@ -253,7 +304,9 @@ fn act_on_gate<'a>(sink: &mut dyn Sink, current: &str, gate: &'a Gate, message: 
 }
 
 fn raise(sink: &mut dyn Sink, fault: Fault) -> Result<(i32, Vec<u8>), Fault> {
-    sink.emit(&Event::FaultRaised { fault: fault.clone() });
+    sink.emit(&Event::FaultRaised {
+        fault: fault.clone(),
+    });
     Err(fault)
 }
 
@@ -263,7 +316,9 @@ mod tests {
 
     use super::{run, RunConfig};
     use crate::event::{Event, Fault};
-    use crate::ir::{Gate, GateKey, GateTarget, Registry, Step, StepBody, Workflow, DEFAULT_BUDGET};
+    use crate::ir::{
+        Gate, GateKey, GateTarget, Registry, Step, StepBody, Workflow, DEFAULT_BUDGET,
+    };
     use crate::{RoutingContract, Sink, StepExecutor, StepSpawn, Stream, SubprocessExecutor};
 
     /// A Sink that records every emitted Event and every output chunk for
@@ -280,7 +335,8 @@ mod tests {
         }
 
         fn on_output(&mut self, step: &str, activation: u32, stream: Stream, bytes: &[u8]) {
-            self.outputs.push((step.to_string(), activation, stream, bytes.to_vec()));
+            self.outputs
+                .push((step.to_string(), activation, stream, bytes.to_vec()));
         }
     }
 
@@ -337,11 +393,20 @@ mod tests {
     }
 
     fn gate(key: GateKey, target: GateTarget) -> Gate {
-        Gate { key, target, when: None }
+        Gate {
+            key,
+            target,
+            when: None,
+        }
     }
 
     fn step(command: &str, budget: Option<u32>, gates: Vec<Gate>) -> Step {
-        Step { body: StepBody::Command(command.into()), budget, gates, env: vec![] }
+        Step {
+            body: StepBody::Command(command.into()),
+            budget,
+            gates,
+            env: vec![],
+        }
     }
 
     /// A leaf Step carrying an author `env:` overlay, otherwise identical to
@@ -356,14 +421,22 @@ mod tests {
             body: StepBody::Command(command.into()),
             budget,
             gates,
-            env: env.into_iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
+            env: env
+                .into_iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect(),
         }
     }
 
     /// A Composite Step: enter the named child Workflow, with `gates` routing its
     /// surfaced exit code (or, via a FAULT Gate, its Fault).
     fn composite(child: &str, budget: Option<u32>, gates: Vec<Gate>) -> Step {
-        Step { body: StepBody::Workflow(child.into()), budget, gates, env: vec![] }
+        Step {
+            body: StepBody::Workflow(child.into()),
+            budget,
+            gates,
+            env: vec![],
+        }
     }
 
     fn workflow(entry: &str, default_budget: Option<u32>, steps: Vec<(&str, Step)>) -> Workflow {
@@ -377,14 +450,20 @@ mod tests {
     /// Wrap a single Workflow as the root of a registry, so the flat-Workflow
     /// tests drive the registry-based engine unchanged.
     fn single(wf: Workflow) -> Registry {
-        Registry { root: "main".into(), workflows: HashMap::from([("main".to_string(), wf)]) }
+        Registry {
+            root: "main".into(),
+            workflows: HashMap::from([("main".to_string(), wf)]),
+        }
     }
 
     /// Build a registry from `(id, Workflow)` pairs rooted at the first id.
     fn registry(root: &str, workflows: Vec<(&str, Workflow)>) -> Registry {
         Registry {
             root: root.into(),
-            workflows: workflows.into_iter().map(|(k, v)| (k.to_string(), v)).collect(),
+            workflows: workflows
+                .into_iter()
+                .map(|(k, v)| (k.to_string(), v))
+                .collect(),
         }
     }
 
@@ -399,7 +478,10 @@ mod tests {
     }
 
     fn entered(sink: &MockSink) -> usize {
-        sink.events.iter().filter(|e| matches!(e, Event::StepEntered { .. })).count()
+        sink.events
+            .iter()
+            .filter(|e| matches!(e, Event::StepEntered { .. }))
+            .count()
     }
 
     /// A single self-looping Step that always fails, used to exercise the Budget.
@@ -490,7 +572,10 @@ mod tests {
         // The Step runs exactly Budget times, then Exhaustion fires once.
         assert_eq!(entered(&sink), 3);
         assert_eq!(
-            sink.events.iter().filter(|e| matches!(e, Event::Exhausted { .. })).count(),
+            sink.events
+                .iter()
+                .filter(|e| matches!(e, Event::Exhausted { .. }))
+                .count(),
             1
         );
 
@@ -511,7 +596,14 @@ mod tests {
         let wf = workflow(
             "s",
             None,
-            vec![("s", step("exit 7", None, vec![gate(GateKey::Code(0), GateTarget::Exit(0))]))],
+            vec![(
+                "s",
+                step(
+                    "exit 7",
+                    None,
+                    vec![gate(GateKey::Code(0), GateTarget::Exit(0))],
+                ),
+            )],
         );
         let mut exec = CannedExecutor::returning("s", 7);
         let mut sink = MockSink::default();
@@ -523,7 +615,10 @@ mod tests {
             other => panic!("expected UnhandledOutcome, got {other:?}"),
         }
         // The Fault is announced on the Event stream before it is returned.
-        assert!(sink.events.iter().any(|e| matches!(e, Event::FaultRaised { .. })));
+        assert!(sink
+            .events
+            .iter()
+            .any(|e| matches!(e, Event::FaultRaised { .. })));
     }
 
     #[test]
@@ -533,7 +628,11 @@ mod tests {
             None,
             vec![(
                 "loop",
-                step("exit 1", Some(2), vec![gate(GateKey::Default, GateTarget::Step("loop".into()))]),
+                step(
+                    "exit 1",
+                    Some(2),
+                    vec![gate(GateKey::Default, GateTarget::Step("loop".into()))],
+                ),
             )],
         );
         let mut exec = CannedExecutor::returning("loop", 1);
@@ -552,7 +651,13 @@ mod tests {
 
         // Step Budget overrides the Workflow default.
         let mut sink = MockSink::default();
-        drive(looping_workflow(Some(5), Some(2)), &[], &mut exec, &mut sink).unwrap();
+        drive(
+            looping_workflow(Some(5), Some(2)),
+            &[],
+            &mut exec,
+            &mut sink,
+        )
+        .unwrap();
         assert_eq!(entered(&sink), 2);
 
         // Workflow default applies when the Step has no Budget.
@@ -573,7 +678,14 @@ mod tests {
         let wf = workflow(
             "s",
             None,
-            vec![("s", step("echo boom >&2; exit 0", None, vec![gate(GateKey::Code(0), GateTarget::Exit(0))]))],
+            vec![(
+                "s",
+                step(
+                    "echo boom >&2; exit 0",
+                    None,
+                    vec![gate(GateKey::Code(0), GateTarget::Exit(0))],
+                ),
+            )],
         );
         let mut exec = SubprocessExecutor::new();
         let mut sink = MockSink::default();
@@ -588,7 +700,14 @@ mod tests {
         let wf = workflow(
             "s",
             None,
-            vec![("s", step("echo hello", None, vec![gate(GateKey::Code(0), GateTarget::Exit(0))]))],
+            vec![(
+                "s",
+                step(
+                    "echo hello",
+                    None,
+                    vec![gate(GateKey::Code(0), GateTarget::Exit(0))],
+                ),
+            )],
         );
         let mut exec = SubprocessExecutor::new();
         let mut sink = MockSink::default();
@@ -642,7 +761,14 @@ mod tests {
         let wf = workflow(
             "cat",
             None,
-            vec![("cat", step("cat", None, vec![gate(GateKey::Code(0), GateTarget::Exit(0))]))],
+            vec![(
+                "cat",
+                step(
+                    "cat",
+                    None,
+                    vec![gate(GateKey::Code(0), GateTarget::Exit(0))],
+                ),
+            )],
         );
 
         let (tx, rx) = mpsc::channel();
@@ -671,7 +797,14 @@ mod tests {
             "emit",
             None,
             vec![
-                ("emit", step("echo 5", None, vec![gate(GateKey::Code(0), GateTarget::Step("consume".into()))])),
+                (
+                    "emit",
+                    step(
+                        "echo 5",
+                        None,
+                        vec![gate(GateKey::Code(0), GateTarget::Step("consume".into()))],
+                    ),
+                ),
                 (
                     "consume",
                     step(
@@ -716,7 +849,10 @@ mod tests {
 
     /// Index of the first Event satisfying `pred`, for asserting relative order.
     fn position(sink: &MockSink, pred: impl Fn(&Event) -> bool) -> usize {
-        sink.events.iter().position(pred).expect("expected event not emitted")
+        sink.events
+            .iter()
+            .position(pred)
+            .expect("expected event not emitted")
     }
 
     #[test]
@@ -726,17 +862,34 @@ mod tests {
         let child = workflow(
             "work",
             None,
-            vec![("work", step("noop", None, vec![gate(GateKey::Code(7), GateTarget::Exit(7))]))],
+            vec![(
+                "work",
+                step(
+                    "noop",
+                    None,
+                    vec![gate(GateKey::Code(7), GateTarget::Exit(7))],
+                ),
+            )],
         );
         let parent = workflow(
             "call",
             None,
-            vec![("call", composite("child", None, vec![gate(GateKey::Code(7), GateTarget::Exit(100))]))],
+            vec![(
+                "call",
+                composite(
+                    "child",
+                    None,
+                    vec![gate(GateKey::Code(7), GateTarget::Exit(100))],
+                ),
+            )],
         );
         let reg = registry("main", vec![("main", parent), ("child", child)]);
         let mut exec = CannedExecutor::returning("work", 7);
         let mut sink = MockSink::default();
-        assert_eq!(run(&reg, &[], &RunConfig::default(), &mut exec, &mut sink).unwrap(), 100);
+        assert_eq!(
+            run(&reg, &[], &RunConfig::default(), &mut exec, &mut sink).unwrap(),
+            100
+        );
     }
 
     #[test]
@@ -746,23 +899,52 @@ mod tests {
         let child = workflow(
             "work",
             None,
-            vec![("work", step("noop", None, vec![gate(GateKey::Code(0), GateTarget::Exit(3))]))],
+            vec![(
+                "work",
+                step(
+                    "noop",
+                    None,
+                    vec![gate(GateKey::Code(0), GateTarget::Exit(3))],
+                ),
+            )],
         );
         let parent = workflow(
             "call",
             None,
-            vec![("call", composite("sub", None, vec![gate(GateKey::Code(3), GateTarget::Exit(0))]))],
+            vec![(
+                "call",
+                composite(
+                    "sub",
+                    None,
+                    vec![gate(GateKey::Code(3), GateTarget::Exit(0))],
+                ),
+            )],
         );
         let reg = registry("main", vec![("main", parent), ("sub", child)]);
         let mut exec = CannedExecutor::returning("work", 0);
         let mut sink = MockSink::default();
         run(&reg, &[], &RunConfig::default(), &mut exec, &mut sink).unwrap();
 
-        let entered = position(&sink, |e| matches!(e, Event::StepEntered { step } if step == "call"));
-        let pushed = position(&sink, |e| matches!(e, Event::FramePushed { step, .. } if step == "call"));
-        let popped = position(&sink, |e| matches!(e, Event::FramePopped { step, .. } if step == "call"));
-        let exited = position(&sink, |e| matches!(e, Event::StepExited { step, code } if step == "call" && *code == 3));
-        assert!(entered < pushed && pushed < popped && popped < exited, "frame bracket out of order");
+        let entered = position(
+            &sink,
+            |e| matches!(e, Event::StepEntered { step } if step == "call"),
+        );
+        let pushed = position(
+            &sink,
+            |e| matches!(e, Event::FramePushed { step, .. } if step == "call"),
+        );
+        let popped = position(
+            &sink,
+            |e| matches!(e, Event::FramePopped { step, .. } if step == "call"),
+        );
+        let exited = position(
+            &sink,
+            |e| matches!(e, Event::StepExited { step, code } if step == "call" && *code == 3),
+        );
+        assert!(
+            entered < pushed && pushed < popped && popped < exited,
+            "frame bracket out of order"
+        );
     }
 
     #[test]
@@ -790,21 +972,41 @@ mod tests {
             "first",
             None,
             vec![
-                ("first", composite("sub", None, vec![gate(GateKey::Code(0), GateTarget::Step("second".into()))])),
-                ("second", composite("sub", None, vec![gate(GateKey::Code(0), GateTarget::Exit(0))])),
+                (
+                    "first",
+                    composite(
+                        "sub",
+                        None,
+                        vec![gate(GateKey::Code(0), GateTarget::Step("second".into()))],
+                    ),
+                ),
+                (
+                    "second",
+                    composite(
+                        "sub",
+                        None,
+                        vec![gate(GateKey::Code(0), GateTarget::Exit(0))],
+                    ),
+                ),
             ],
         );
         let reg = registry("main", vec![("main", parent), ("sub", child)]);
         let mut exec = CannedExecutor::returning("task", 1);
         let mut sink = MockSink::default();
-        assert_eq!(run(&reg, &[], &RunConfig::default(), &mut exec, &mut sink).unwrap(), 0);
+        assert_eq!(
+            run(&reg, &[], &RunConfig::default(), &mut exec, &mut sink).unwrap(),
+            0
+        );
 
         let leaf_runs = sink
             .events
             .iter()
             .filter(|e| matches!(e, Event::StepEntered { step } if step == "task"))
             .count();
-        assert_eq!(leaf_runs, 4, "each sub-Workflow invocation re-runs the leaf to its full Budget");
+        assert_eq!(
+            leaf_runs, 4,
+            "each sub-Workflow invocation re-runs the leaf to its full Budget"
+        );
     }
 
     #[test]
@@ -814,17 +1016,30 @@ mod tests {
         let child = workflow(
             "boom",
             None,
-            vec![("boom", step("x", None, vec![gate(GateKey::Code(0), GateTarget::Exit(0))]))],
+            vec![(
+                "boom",
+                step("x", None, vec![gate(GateKey::Code(0), GateTarget::Exit(0))]),
+            )],
         );
         let parent = workflow(
             "call",
             None,
-            vec![("call", composite("sub", None, vec![gate(GateKey::Fault, GateTarget::Exit(55))]))],
+            vec![(
+                "call",
+                composite(
+                    "sub",
+                    None,
+                    vec![gate(GateKey::Fault, GateTarget::Exit(55))],
+                ),
+            )],
         );
         let reg = registry("main", vec![("main", parent), ("sub", child)]);
         let mut exec = CannedExecutor::returning("boom", 9);
         let mut sink = MockSink::default();
-        assert_eq!(run(&reg, &[], &RunConfig::default(), &mut exec, &mut sink).unwrap(), 55);
+        assert_eq!(
+            run(&reg, &[], &RunConfig::default(), &mut exec, &mut sink).unwrap(),
+            55
+        );
     }
 
     #[test]
@@ -834,12 +1049,22 @@ mod tests {
         let child = workflow(
             "boom",
             None,
-            vec![("boom", step("x", None, vec![gate(GateKey::Code(0), GateTarget::Exit(0))]))],
+            vec![(
+                "boom",
+                step("x", None, vec![gate(GateKey::Code(0), GateTarget::Exit(0))]),
+            )],
         );
         let parent = workflow(
             "call",
             None,
-            vec![("call", composite("sub", None, vec![gate(GateKey::Code(0), GateTarget::Exit(0))]))],
+            vec![(
+                "call",
+                composite(
+                    "sub",
+                    None,
+                    vec![gate(GateKey::Code(0), GateTarget::Exit(0))],
+                ),
+            )],
         );
         let reg = registry("main", vec![("main", parent), ("sub", child)]);
         let mut exec = CannedExecutor::returning("boom", 9);
@@ -861,7 +1086,14 @@ mod tests {
         let deep = workflow(
             "recurse",
             None,
-            vec![("recurse", composite("deep", None, vec![gate(GateKey::Fault, GateTarget::Exit(0))]))],
+            vec![(
+                "recurse",
+                composite(
+                    "deep",
+                    None,
+                    vec![gate(GateKey::Fault, GateTarget::Exit(0))],
+                ),
+            )],
         );
         let reg = registry("deep", vec![("deep", deep)]);
         let mut exec = CannedExecutor::default();
@@ -872,7 +1104,11 @@ mod tests {
             other => panic!("expected DepthOverflow, got {other:?}"),
         }
         // The cap held: only Frames up to the limit were pushed (Depths 2 and 3).
-        let pushes = sink.events.iter().filter(|e| matches!(e, Event::FramePushed { .. })).count();
+        let pushes = sink
+            .events
+            .iter()
+            .filter(|e| matches!(e, Event::FramePushed { .. }))
+            .count();
         assert_eq!(pushes, 2);
     }
 
@@ -885,13 +1121,27 @@ mod tests {
         let child = workflow(
             "echo_in",
             None,
-            vec![("echo_in", step("cat", None, vec![gate(GateKey::Code(0), GateTarget::Exit(0))]))],
+            vec![(
+                "echo_in",
+                step(
+                    "cat",
+                    None,
+                    vec![gate(GateKey::Code(0), GateTarget::Exit(0))],
+                ),
+            )],
         );
         let parent = workflow(
             "call",
             None,
             vec![
-                ("call", composite("sub", None, vec![gate(GateKey::Code(0), GateTarget::Step("consume".into()))])),
+                (
+                    "call",
+                    composite(
+                        "sub",
+                        None,
+                        vec![gate(GateKey::Code(0), GateTarget::Step("consume".into()))],
+                    ),
+                ),
                 (
                     "consume",
                     step(
@@ -908,7 +1158,10 @@ mod tests {
         let reg = registry("main", vec![("main", parent), ("sub", child)]);
         let mut exec = SubprocessExecutor::new();
         let mut sink = MockSink::default();
-        assert_eq!(run(&reg, b"5", &RunConfig::default(), &mut exec, &mut sink).unwrap(), 0);
+        assert_eq!(
+            run(&reg, b"5", &RunConfig::default(), &mut exec, &mut sink).unwrap(),
+            0
+        );
     }
 
     #[test]
@@ -953,7 +1206,14 @@ mod tests {
         let child = workflow(
             "work",
             None,
-            vec![("work", step("noop", None, vec![gate(GateKey::Code(0), GateTarget::Exit(0))]))],
+            vec![(
+                "work",
+                step(
+                    "noop",
+                    None,
+                    vec![gate(GateKey::Code(0), GateTarget::Exit(0))],
+                ),
+            )],
         );
         let parent = workflow(
             "call",
@@ -973,9 +1233,16 @@ mod tests {
         let reg = registry("main", vec![("main", parent), ("sub", child)]);
         let mut exec = CannedExecutor::returning("work", 0);
         let mut sink = MockSink::default();
-        assert_eq!(run(&reg, &[], &RunConfig::default(), &mut exec, &mut sink).unwrap(), 7);
+        assert_eq!(
+            run(&reg, &[], &RunConfig::default(), &mut exec, &mut sink).unwrap(),
+            7
+        );
         // The Composite Step entered once (Budget 1); the child ran exactly once.
-        let pushes = sink.events.iter().filter(|e| matches!(e, Event::FramePushed { .. })).count();
+        let pushes = sink
+            .events
+            .iter()
+            .filter(|e| matches!(e, Event::FramePushed { .. }))
+            .count();
         assert_eq!(pushes, 1);
     }
 }

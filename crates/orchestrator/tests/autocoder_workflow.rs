@@ -64,7 +64,10 @@ fn stubbed_happy_path_publishes_and_exits_zero() {
 #[test]
 fn a_distill_failure_escalates() {
     assert_eq!(
-        run_autocoder(&[("CODER_STUB_DISTILL_CODE", "1"), ("CODER_STUB_REVIEW", "clean")]),
+        run_autocoder(&[
+            ("CODER_STUB_DISTILL_CODE", "1"),
+            ("CODER_STUB_REVIEW", "clean")
+        ]),
         90
     );
 }
@@ -72,7 +75,10 @@ fn a_distill_failure_escalates() {
 #[test]
 fn a_checkout_failure_escalates() {
     assert_eq!(
-        run_autocoder(&[("CODER_STUB_CHECKOUT_CODE", "1"), ("CODER_STUB_REVIEW", "clean")]),
+        run_autocoder(&[
+            ("CODER_STUB_CHECKOUT_CODE", "1"),
+            ("CODER_STUB_REVIEW", "clean")
+        ]),
         90
     );
 }

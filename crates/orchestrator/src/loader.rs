@@ -86,7 +86,9 @@ impl Loader {
         if let Some(Value::Mapping(steps)) = workflow.get_mut("steps") {
             for (_, step) in steps.iter_mut() {
                 let Value::Mapping(step) = step else { continue };
-                let Some(body) = step.get("workflow").cloned() else { continue };
+                let Some(body) = step.get("workflow").cloned() else {
+                    continue;
+                };
                 let id = match body {
                     // A by-name reference is local to the referring file.
                     Value::String(name) => make_id(path, &name),
@@ -124,10 +126,7 @@ impl Loader {
             .and_then(Value::as_str)
             .ok_or_else(|| format!("{}: missing top-level `root`", path.display()))?
             .to_string();
-        let present = file
-            .get("workflows")
-            .and_then(|w| w.get(&root))
-            .is_some();
+        let present = file.get("workflows").and_then(|w| w.get(&root)).is_some();
         if !present {
             return Err(format!("{}: root workflow `{root}` is absent", path.display()).into());
         }
@@ -213,7 +212,11 @@ mod tests {
 
     /// The canonical id a loaded file's Workflow gets: `<abs path>#<name>`.
     fn id(path: &Path, name: &str) -> String {
-        format!("{}#{}", std::fs::canonicalize(path).unwrap().display(), name)
+        format!(
+            "{}#{}",
+            std::fs::canonicalize(path).unwrap().display(),
+            name
+        )
     }
 
     #[test]
@@ -451,7 +454,10 @@ workflows:
         );
 
         let err = load(&parent).unwrap_err().to_string();
-        assert!(err.contains("nope.yaml"), "error should name the path: {err}");
+        assert!(
+            err.contains("nope.yaml"),
+            "error should name the path: {err}"
+        );
     }
 
     #[test]
@@ -513,7 +519,10 @@ workflows:
         );
 
         let err = load(&wf).unwrap_err().to_string();
-        assert!(err.contains("workflow:"), "error should explain the leaf-only rule: {err}");
+        assert!(
+            err.contains("workflow:"),
+            "error should explain the leaf-only rule: {err}"
+        );
     }
 
     #[test]
@@ -537,7 +546,10 @@ workflows:
         );
 
         let err = load(&wf).unwrap_err().to_string();
-        assert!(err.contains("AUTOMEDON_"), "error should name the reserved prefix: {err}");
+        assert!(
+            err.contains("AUTOMEDON_"),
+            "error should name the reserved prefix: {err}"
+        );
     }
 
     #[test]
@@ -576,7 +588,10 @@ workflows:
         );
 
         let err = load(&parent).unwrap_err().to_string();
-        assert!(err.contains("ghost"), "error should name the absent root: {err}");
+        assert!(
+            err.contains("ghost"),
+            "error should name the absent root: {err}"
+        );
         assert!(
             err.contains(child.file_name().unwrap().to_str().unwrap()),
             "error should name the offending file: {err}"

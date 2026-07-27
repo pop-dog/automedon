@@ -89,7 +89,8 @@ fn skill_outcome_instructs_conversation_only_first_pass_review() {
     // discussion) the in-Workflow reviewer lacks, so it performs its own
     // first pass on success — conversation only, no PR comments or fixes.
     let path = repo_root().join("skills/autocoder/SKILL.md");
-    let skill = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
+    let skill =
+        std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
 
     let zero_branch = skill
         .split("- `90`")
@@ -104,7 +105,8 @@ fn skill_outcome_instructs_conversation_only_first_pass_review() {
         "the first-pass review should be conversation-only; got:\n{zero_branch}"
     );
     assert!(
-        zero_branch.contains("no PR comments") || zero_branch.to_lowercase().contains("no pr comment"),
+        zero_branch.contains("no PR comments")
+            || zero_branch.to_lowercase().contains("no pr comment"),
         "the first-pass review must not post PR comments; got:\n{zero_branch}"
     );
 }

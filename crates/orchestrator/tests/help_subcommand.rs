@@ -36,9 +36,18 @@ fn help_lists_commands_on_stdout_and_exits_zero() {
     let out = run(&["help"]);
     assert_eq!(out.status.code(), Some(0));
     let stdout = String::from_utf8(out.stdout).unwrap();
-    assert!(stdout.contains("run"), "stdout should list the run command: {stdout}");
-    assert!(stdout.contains("help"), "stdout should list the help command: {stdout}");
-    assert!(out.stderr.is_empty(), "explicit help should write nothing to stderr");
+    assert!(
+        stdout.contains("run"),
+        "stdout should list the run command: {stdout}"
+    );
+    assert!(
+        stdout.contains("help"),
+        "stdout should list the help command: {stdout}"
+    );
+    assert!(
+        out.stderr.is_empty(),
+        "explicit help should write nothing to stderr"
+    );
 }
 
 #[test]
@@ -47,8 +56,14 @@ fn help_flags_match_the_help_command() {
         let out = run(&[flag]);
         assert_eq!(out.status.code(), Some(0), "{flag} should exit 0");
         let stdout = String::from_utf8(out.stdout).unwrap();
-        assert!(stdout.contains("run"), "{flag} stdout should list run: {stdout}");
-        assert!(stdout.contains("help"), "{flag} stdout should list help: {stdout}");
+        assert!(
+            stdout.contains("run"),
+            "{flag} stdout should list run: {stdout}"
+        );
+        assert!(
+            stdout.contains("help"),
+            "{flag} stdout should list help: {stdout}"
+        );
     }
 }
 
@@ -61,7 +76,10 @@ fn run_help_prints_run_usage_on_stdout_and_exits_zero() {
         stdout.contains("usage: automedon run <workflow.yaml>"),
         "stdout should show the run usage: {stdout}"
     );
-    assert!(out.stderr.is_empty(), "explicit help should write nothing to stderr");
+    assert!(
+        out.stderr.is_empty(),
+        "explicit help should write nothing to stderr"
+    );
 }
 
 #[test]
@@ -69,7 +87,10 @@ fn no_args_and_unknown_subcommand_write_usage_to_stderr_and_fail() {
     for args in [&["bogus"][..], &[][..]] {
         let out = run(args);
         assert_ne!(out.status.code(), Some(0), "{args:?} should exit non-zero");
-        assert!(out.stdout.is_empty(), "a usage error should write nothing to stdout: {args:?}");
+        assert!(
+            out.stdout.is_empty(),
+            "a usage error should write nothing to stdout: {args:?}"
+        );
         let stderr = String::from_utf8(out.stderr).unwrap();
         assert!(
             stderr.contains("usage: automedon"),

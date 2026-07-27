@@ -46,7 +46,11 @@ fn fake_archive(release_dir: &Path, git_ref: &str, with_skill: bool) {
         let skill = top.join("skills").join("automedon");
         std::fs::create_dir_all(&skill).unwrap();
         std::fs::write(skill.join("SKILL.md"), "---\nname: automedon\n---\n").unwrap();
-        std::fs::write(skill.join("README.md"), "# Operating the Automedon engine\n").unwrap();
+        std::fs::write(
+            skill.join("README.md"),
+            "# Operating the Automedon engine\n",
+        )
+        .unwrap();
     } else {
         // A well-formed archive that simply lacks the skill the installer wants.
         std::fs::create_dir_all(top.join("src")).unwrap();
@@ -92,7 +96,9 @@ fn run_install(
     }
     let out = cmd.output().expect("failed to run install-skill.sh");
     (
-        out.status.code().expect("install-skill.sh killed by signal"),
+        out.status
+            .code()
+            .expect("install-skill.sh killed by signal"),
         String::from_utf8_lossy(&out.stdout).into_owned(),
         String::from_utf8_lossy(&out.stderr).into_owned(),
     )

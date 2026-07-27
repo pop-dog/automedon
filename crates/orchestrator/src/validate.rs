@@ -65,7 +65,10 @@ fn unreachable_steps(id: &str, workflow: &Workflow, problems: &mut Vec<String>) 
         .collect();
     names.sort();
     for name in names {
-        problems.push(format!("{id}: step `{name}` is unreachable from entry `{}`", workflow.entry));
+        problems.push(format!(
+            "{id}: step `{name}` is unreachable from entry `{}`",
+            workflow.entry
+        ));
     }
 }
 
@@ -121,7 +124,10 @@ fn unescaped_budgeted_loops(id: &str, workflow: &Workflow, problems: &mut Vec<St
 }
 
 fn self_loop(workflow: &Workflow, name: &str) -> bool {
-    workflow.steps[name].gates.iter().any(|g| matches!(&g.target, GateTarget::Step(t) if t == name))
+    workflow.steps[name]
+        .gates
+        .iter()
+        .any(|g| matches!(&g.target, GateTarget::Step(t) if t == name))
 }
 
 /// Tarjan's algorithm over the local Step graph (`Step` gate targets only).
@@ -275,7 +281,9 @@ mod tests {
         );
         let problems = check(&reg);
         assert!(
-            problems.iter().any(|p| p.contains("orphan") && p.contains("unreachable")),
+            problems
+                .iter()
+                .any(|p| p.contains("orphan") && p.contains("unreachable")),
             "expected an unreachable-step problem: {problems:?}"
         );
     }

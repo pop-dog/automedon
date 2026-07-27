@@ -53,9 +53,15 @@ fn coder_example_emits_a_valid_mermaid_flowchart_with_no_absolute_paths() {
     assert!(stdout.starts_with("flowchart TD\n"), "{stdout}");
     // Root-file Workflows render as their bare name.
     assert!(stdout.contains("subgraph wf_coder[\"coder\"]"), "{stdout}");
-    assert!(stdout.contains("subgraph wf_develop[\"develop\"]"), "{stdout}");
+    assert!(
+        stdout.contains("subgraph wf_develop[\"develop\"]"),
+        "{stdout}"
+    );
     // The Composite `develop` Step hands off to the child Workflow's entry Step.
-    assert!(stdout.contains("wf_coder_develop -.-> wf_develop_code"), "{stdout}");
+    assert!(
+        stdout.contains("wf_coder_develop -.-> wf_develop_code"),
+        "{stdout}"
+    );
     assert!(
         !stdout.contains('/'),
         "no absolute (or any) path should appear in output: {stdout}"
@@ -71,7 +77,10 @@ fn autocoder_example_labels_the_cross_file_composite_with_a_relative_path() {
 
     assert!(stdout.starts_with("flowchart TD\n"), "{stdout}");
     // The root file's own Workflow renders bare.
-    assert!(stdout.contains("subgraph wf_autocoder[\"autocoder\"]"), "{stdout}");
+    assert!(
+        stdout.contains("subgraph wf_autocoder[\"autocoder\"]"),
+        "{stdout}"
+    );
     // The cross-file `coder.yaml` Workflow renders as `coder.yaml#coder`, not an
     // absolute path.
     assert!(
@@ -79,7 +88,9 @@ fn autocoder_example_labels_the_cross_file_composite_with_a_relative_path() {
         "{stdout}"
     );
     assert!(
-        !stdout.lines().any(|line| line.contains(examples_dir().to_str().unwrap())),
+        !stdout
+            .lines()
+            .any(|line| line.contains(examples_dir().to_str().unwrap())),
         "no absolute example-dir path should appear in output: {stdout}"
     );
 }

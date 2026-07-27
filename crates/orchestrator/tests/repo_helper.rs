@@ -79,7 +79,11 @@ fn init_repo(dir: &std::path::Path) {
 fn resolves_a_sibling_worktree_containing_the_task_file() {
     let main = TempDir::new("main");
     init_repo(&main.0);
-    let worktree = main.0.parent().unwrap().join(format!("wt-{}", uuid::Uuid::now_v7()));
+    let worktree = main
+        .0
+        .parent()
+        .unwrap()
+        .join(format!("wt-{}", uuid::Uuid::now_v7()));
     git(
         &main.0,
         &[
@@ -131,10 +135,8 @@ fn errors_loudly_when_the_task_file_is_not_in_a_git_repository() {
     let task = plain.0.join("TASK.md");
     std::fs::write(&task, "task").unwrap();
 
-    let (code, stdout, stderr) = run_repo(
-        &plain.0,
-        &format!("task_repo_cd \"{}\"", task.display()),
-    );
+    let (code, stdout, stderr) =
+        run_repo(&plain.0, &format!("task_repo_cd \"{}\"", task.display()));
     assert_ne!(code, 0, "task_repo_cd must fail outside a git repository");
     assert_eq!(stdout, "", "no partial output on failure");
     assert!(

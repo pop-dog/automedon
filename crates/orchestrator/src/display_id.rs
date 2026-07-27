@@ -24,7 +24,9 @@ pub fn display_id(id: &str, root: &str) -> String {
     if file == root_file {
         return name.to_string();
     }
-    let root_dir = Path::new(root_file).parent().unwrap_or_else(|| Path::new(""));
+    let root_dir = Path::new(root_file)
+        .parent()
+        .unwrap_or_else(|| Path::new(""));
     let rel = relative_to(Path::new(file), root_dir);
     format!("{}#{name}", rel.display())
 }
@@ -36,7 +38,11 @@ pub fn display_id(id: &str, root: &str) -> String {
 fn relative_to(target: &Path, base: &Path) -> PathBuf {
     let target_parts: Vec<_> = target.components().collect();
     let base_parts: Vec<_> = base.components().collect();
-    let common = target_parts.iter().zip(base_parts.iter()).take_while(|(a, b)| a == b).count();
+    let common = target_parts
+        .iter()
+        .zip(base_parts.iter())
+        .take_while(|(a, b)| a == b)
+        .count();
 
     let mut rel = PathBuf::new();
     for _ in common..base_parts.len() {
@@ -55,7 +61,10 @@ mod tests {
     #[test]
     fn a_root_file_workflow_displays_as_its_bare_name() {
         let root = "/home/user/project/coder.yaml#coder";
-        assert_eq!(display_id("/home/user/project/coder.yaml#develop", root), "develop");
+        assert_eq!(
+            display_id("/home/user/project/coder.yaml#develop", root),
+            "develop"
+        );
     }
 
     #[test]
