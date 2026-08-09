@@ -75,15 +75,10 @@ fn sole_run_dir(log_dir: &Path) -> PathBuf {
     runs.remove(0)
 }
 
-/// The expected ephemeral `$AUTOMEDON_RUN_DIR` for a Run logged to `log_dir`, mirroring the
-/// engine's resolver (`<temp_root>/automedon/runs/<run-id>`).
+/// The expected `$AUTOMEDON_RUN_DIR` for a Run logged to `log_dir`, mirroring the
+/// engine's resolver: the `scratch/` region of the Run's own log directory.
 fn run_scratch_dir(log_dir: &Path) -> PathBuf {
-    let run_id = sole_run_dir(log_dir);
-    let run_id = run_id.file_name().unwrap().to_str().unwrap();
-    std::env::temp_dir()
-        .join("automedon")
-        .join("runs")
-        .join(run_id)
+    sole_run_dir(log_dir).join("scratch")
 }
 
 /// The repo working tree the Steps operate on (cwd of a Run, per `run_coder`).
@@ -172,9 +167,9 @@ fn transient_build_failure_is_retried_then_succeeds() {
     );
 
     // The stub's "failed once" marker is orchestration scratch: it must land in
-    // the ephemeral Run Directory and never in the Repository working tree. The
-    // marker survives the Run (the second build-test reads but does not remove
-    // it), so it is the observable proof that scratch is repointed at $AUTOMEDON_RUN_DIR.
+    // the Run Directory and never in the Repository working tree. The marker
+    // survives the Run (the second build-test reads but does not remove it), so
+    // it is the observable proof that scratch is repointed at $AUTOMEDON_RUN_DIR.
     let scratch = run_scratch_dir(&log_dir.0);
     assert!(
         scratch.join(".build-stub-marker").exists(),
@@ -187,5 +182,4 @@ fn transient_build_failure_is_retried_then_succeeds() {
             "{artifact} must not appear in the Repository working tree"
         );
     }
-    let _ = std::fs::remove_dir_all(&scratch);
 }

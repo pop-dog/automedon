@@ -147,12 +147,13 @@ it is piped:
 - `$AUTOMEDON_WORKFLOW_DIR` — the directory of the Workflow file, so a Step can name its
   scripts (`command: "$AUTOMEDON_WORKFLOW_DIR/build.sh"`) independently of the working
   directory (left as the target repository the Step operates on).
-- `$AUTOMEDON_RUN_DIR` — an ephemeral, per-Run scratch directory under the OS temp dir
-  (`<temp>/automedon/runs/<run-id>/`), for bulk bookkeeping a Step must
-  keep out of that repository. It is created before the first Step runs and reaped
-  by the OS (no retention), shares its `<run-id>` with the durable log dir, is
-  recorded in the log's `meta.json`, and is printed to stderr when a Run fails.
-  The coder example writes its review findings and build output here.
+- `$AUTOMEDON_RUN_DIR` — the `scratch/` region of the Run's own directory under
+  `$XDG_STATE_HOME/automedon/runs/<run-id>/scratch/` (see "Run logs" below), for
+  bulk bookkeeping a Step must keep out of that repository. It is created
+  `0700` before the first Step runs, is recorded in the run's `meta.json`, is
+  printed to stderr when a Run fails, and is removed along with the rest of the
+  Run's directory when that Run is pruned by retention. The coder example
+  writes its review findings and build output here.
 
 One member varies per Step rather than being Run-constant: `$AUTOMEDON_GATES`,
 the Step's own routing contract — its integer and `*` Gates as JSON
@@ -178,6 +179,7 @@ holds:
   a Step failed, read its `.stderr` sidecar.
 - `meta.json` — orchestrator-owned Run metadata (currently the Step environment,
   including `$AUTOMEDON_RUN_DIR`), kept out of the Kernel's `events.jsonl`.
+- `scratch/` — the Run Directory (`$AUTOMEDON_RUN_DIR`), described above.
 
 The control-plane trace is kept lean by carrying bulk Step output on its own
 channel; the Kernel emits, the Sink persists.

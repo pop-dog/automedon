@@ -97,7 +97,7 @@ workflows:
 }
 
 #[test]
-fn step_environment_is_recorded_as_run_metadata_and_run_dir_is_ephemeral() {
+fn step_environment_is_recorded_as_run_metadata_and_run_dir_is_the_scratch_region() {
     let work = TempDir::new("wf");
     let log_dir = TempDir::new("log");
 
@@ -126,7 +126,6 @@ workflows:
     assert_eq!(status.code(), Some(0));
 
     let run_dir = sole_run_dir(&log_dir.0);
-    let run_id = run_dir.file_name().unwrap().to_str().unwrap();
 
     // The Step environment is recorded once as orchestrator-owned metadata.
     let meta: serde_json::Value =
@@ -139,20 +138,15 @@ workflows:
         "AUTOMEDON_WORKFLOW_DIR recorded"
     );
 
-    // The Run Directory is ephemeral (under the OS temp root) and shares its
-    // run-id with the durable log dir, yet is a distinct directory.
+    // The Run Directory is the `scratch/` region of this Run's own log
+    // directory, not a separately-rooted location.
     let scratch = PathBuf::from(scratch);
-    assert!(
-        scratch.starts_with(std::env::temp_dir()),
-        "AUTOMEDON_RUN_DIR under the OS temp root"
-    );
     assert_eq!(
-        scratch.file_name().unwrap().to_str().unwrap(),
-        run_id,
-        "shares the run-id"
+        scratch,
+        run_dir.join("scratch"),
+        "scratch is under the Run's log directory"
     );
     assert!(scratch.exists(), "the Run Directory exists after the Run");
-    let _ = std::fs::remove_dir_all(&scratch);
 
     // The env values are not duplicated into the Kernel's control-plane log.
     let log = std::fs::read_to_string(run_dir.join("events.jsonl")).unwrap();
@@ -193,25 +187,15 @@ workflows:
     assert_eq!(output.status.code(), Some(3));
 
     let run_dir = sole_run_dir(&log_dir.0);
-    let run_id = run_dir.file_name().unwrap().to_str().unwrap();
 
-    // The failure pointer names the ephemeral Run Directory so an operator can
-    // find the scratch the engine provided, without any Step echoing it.
+    // The failure pointer names the Run Directory so an operator can find the
+    // scratch the engine provided, without any Step echoing it.
     let stderr = String::from_utf8_lossy(&output.stderr);
-    let scratch = config_run_scratch_dir(run_id);
+    let scratch = run_dir.join("scratch");
     assert!(
         stderr.contains(scratch.to_str().unwrap()),
         "stderr should point at the Run Directory on failure; got: {stderr}"
     );
-    let _ = std::fs::remove_dir_all(&scratch);
-}
-
-/// The expected `$AUTOMEDON_RUN_DIR` for a given run-id, mirroring the engine's resolver.
-fn config_run_scratch_dir(run_id: &str) -> PathBuf {
-    std::env::temp_dir()
-        .join("automedon")
-        .join("runs")
-        .join(run_id)
 }
 
 #[test]
@@ -257,4 +241,41 @@ workflows:
         .filter(|e| e.as_ref().unwrap().path().is_dir())
         .count();
     assert_eq!(surviving, keep, "expected the runs dir pruned to the cap");
+}
+
+#[cfg(unix)]
+#[test]
+fn the_per_run_directory_is_created_0700() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let work = TempDir::new("wf");
+    let log_dir = TempDir::new("log");
+
+    let wf = r#"
+root: main
+workflows:
+  main:
+    entry: ok
+    steps:
+      ok:
+        command: "true"
+        gates:
+          - { key: 0, target: { exit: 0 } }
+"#;
+    let wf_path = work.0.join("wf.yaml");
+    std::fs::write(&wf_path, wf).unwrap();
+
+    let status = Command::new(env!("CARGO_BIN_EXE_automedon"))
+        .arg("run")
+        .arg("--log-dir")
+        .arg(&log_dir.0)
+        .arg("--quiet")
+        .arg(&wf_path)
+        .status()
+        .expect("failed to run orchestrator");
+    assert_eq!(status.code(), Some(0));
+
+    let run_dir = sole_run_dir(&log_dir.0);
+    let mode = std::fs::metadata(&run_dir).unwrap().permissions().mode() & 0o777;
+    assert_eq!(mode, 0o700, "per-Run directory should be owner-only");
 }

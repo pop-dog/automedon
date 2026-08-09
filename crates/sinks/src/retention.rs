@@ -84,6 +84,25 @@ mod tests {
     }
 
     #[test]
+    fn pruning_a_run_removes_its_scratch_along_with_its_log() {
+        // Scratch lives inside the per-Run directory (`<run-dir>/scratch`), so a
+        // pruned Run's scratch is removed in the same `remove_dir_all` as its log
+        // — no separate scratch-reaping code exists or is needed.
+        let tmp = TempDir::new();
+        run_dirs(&tmp.0, &["a", "b"]);
+        std::fs::create_dir_all(tmp.0.join("a").join("scratch")).unwrap();
+        std::fs::write(tmp.0.join("a").join("scratch").join("note.txt"), b"x").unwrap();
+
+        prune(&tmp.0, 1).unwrap();
+
+        assert_eq!(remaining(&tmp.0), vec!["b"]);
+        assert!(
+            !tmp.0.join("a").exists(),
+            "pruned Run's log and scratch are both gone"
+        );
+    }
+
+    #[test]
     fn missing_runs_dir_is_a_no_op() {
         let tmp = TempDir::new();
         let absent = tmp.0.join("never-created");

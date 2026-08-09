@@ -33,13 +33,13 @@ pub fn runs_dir(
     state_root.join(APP_DIR).join("runs")
 }
 
-/// Resolve a Run's ephemeral Run Directory (`$AUTOMEDON_RUN_DIR`):
-/// `<temp_root>/automedon/runs/<run-id>/`. It shares its
-/// `run_id` with the durable log dir but lives under the OS temp root, not state,
-/// so the two correlate yet have independent lifecycles. Pure (the caller passes
-/// `std::env::temp_dir()`) so the layout is unit-testable without env access.
-pub fn run_scratch_dir(temp_root: &Path, run_id: &str) -> PathBuf {
-    temp_root.join(APP_DIR).join("runs").join(run_id)
+/// Resolve a Run's Run Directory (`$AUTOMEDON_RUN_DIR`): the `scratch/` region
+/// of that Run's log directory, i.e. `<log_dir>/scratch`. `log_dir` is the
+/// caller's already-resolved `runs_dir/<run-id>`, so scratch and the durable
+/// log share one parent directory and one lifecycle. Pure (no env access) so
+/// the layout is unit-testable.
+pub fn run_scratch_dir(log_dir: &Path) -> PathBuf {
+    log_dir.join("scratch")
 }
 
 /// Resolve the retention cap: a `--keep`/env value if it parses, else
@@ -90,9 +90,12 @@ mod tests {
     }
 
     #[test]
-    fn run_scratch_dir_is_under_the_temp_root_keyed_by_run_id() {
-        let got = super::run_scratch_dir(&PathBuf::from("/tmp"), "01234567-run");
-        assert_eq!(got, PathBuf::from("/tmp/automedon/runs/01234567-run"));
+    fn run_scratch_dir_is_the_scratch_subdirectory_of_the_log_dir() {
+        let got = super::run_scratch_dir(&PathBuf::from("/xdg/automedon/runs/01234567-run"));
+        assert_eq!(
+            got,
+            PathBuf::from("/xdg/automedon/runs/01234567-run/scratch")
+        );
     }
 
     #[test]
