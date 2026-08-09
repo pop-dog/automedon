@@ -23,7 +23,7 @@
 # worktree to create.
 set -u
 
-: "${AUTOMEDON_RUN_DIR:?must be set by the orchestrator (the ephemeral Run Directory)}"
+: "${AUTOMEDON_RUN_DIR:?must be set by the orchestrator (the Run Directory)}"
 
 branch="$(cat)"
 

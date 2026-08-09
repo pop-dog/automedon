@@ -35,12 +35,12 @@ Step inherits, distinct from the Message:
 - **`$AUTOMEDON_WORKFLOW_DIR`** — the directory of the Workflow file, so a Step can name its
   scripts (`command: "$AUTOMEDON_WORKFLOW_DIR/build.sh"`) independently of the working
   directory.
-- **`$AUTOMEDON_RUN_DIR`** — an ephemeral, per-Run scratch directory under the OS temp dir
-  (`<temp>/automedon/runs/<run-id>/`), for bulk bookkeeping a Step must
-  keep out of the working repository. It is created before the first Step runs and
-  reaped by the OS (no retention), shares its `<run-id>` with the durable log dir,
-  is recorded in the log's `meta.json`, and is **printed to stderr when a Run
-  fails**.
+- **`$AUTOMEDON_RUN_DIR`** — the `scratch/` region of the Run's own directory under
+  `$XDG_STATE_HOME/automedon/runs/<run-id>/scratch/`, for bulk bookkeeping a Step
+  must keep out of the working repository. It is created `0700` before the first
+  Step runs, is recorded in the run's `meta.json`, is **printed to stderr when a
+  Run fails**, and is removed along with the rest of the Run's directory when
+  that Run is pruned by retention.
 
 Design: the ["Step environment" section of the project README](https://github.com/pop-dog/automedon/blob/main/README.md#step-environment).
 
@@ -89,8 +89,9 @@ last). Each directory holds:
 - **`meta.json`** — orchestrator-owned Run metadata (currently the Step
   environment, including `$AUTOMEDON_RUN_DIR`), kept out of the Kernel's `events.jsonl`.
 
-The ephemeral `$AUTOMEDON_RUN_DIR` scratch is *separate* from this durable log: same
-`<run-id>`, but under the OS temp dir and reaped by the OS, not retained here.
+`events.jsonl`, the sidecars, and `meta.json` are observability written *about*
+a Run; `$AUTOMEDON_RUN_DIR` scratch is where Steps operate. Both are regions of
+this same durable log directory.
 
 ## Flags
 

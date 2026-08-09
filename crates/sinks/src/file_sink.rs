@@ -59,9 +59,13 @@ struct OutputRef<'a> {
 }
 
 impl FileSink {
-    /// Create the Run directory (and parents) and open its events log.
+    /// Create the Run directory (and parents) and open its events log. Locks
+    /// the directory to `0700` itself rather than trusting a caller to have
+    /// done so, since `events.jsonl` and the Step stdout sidecars carry full
+    /// LLM output and `create_dir_all`'s mode is umask-dependent.
     pub fn create(dir: PathBuf) -> std::io::Result<Self> {
         std::fs::create_dir_all(&dir)?;
+        restrict_to_owner(&dir);
         let events = OpenOptions::new()
             .create(true)
             .append(true)
@@ -159,6 +163,23 @@ impl Sink for FileSink {
         }
     }
 }
+
+/// Lock a per-Run directory down to `0700`. Everything a Run writes under its
+/// own directory is owner-only: the events log and Step stdout sidecars carry
+/// full LLM output, and the `scratch/` region carries review findings and build
+/// logs. `create_dir_all` leaves the mode to the umask, so callers that create
+/// such a directory apply this to it.
+///
+/// Best-effort: a Run whose mode cannot be set still runs. A no-op off Unix,
+/// where the mode has no meaning.
+#[cfg(unix)]
+pub fn restrict_to_owner(dir: &std::path::Path) {
+    use std::os::unix::fs::PermissionsExt;
+    let _ = std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700));
+}
+
+#[cfg(not(unix))]
+pub fn restrict_to_owner(_dir: &std::path::Path) {}
 
 /// The sidecar filename for a Step's output: `<step>.<activation>.<stream>`.
 fn sidecar_name(step: &str, activation: u32, stream: Stream) -> String {
@@ -258,10 +279,7 @@ mod tests {
             let sink = FileSink::create(run_dir.clone()).unwrap();
             sink.record_environment(&[
                 ("AUTOMEDON_WORKFLOW_DIR".to_string(), PathBuf::from("/wf")),
-                (
-                    "AUTOMEDON_RUN_DIR".to_string(),
-                    PathBuf::from("/tmp/runs/abc"),
-                ),
+                ("AUTOMEDON_RUN_DIR".to_string(), run_dir.join("scratch")),
             ]);
         }
         // The Step environment lands in an orchestrator-owned metadata file, not
@@ -276,7 +294,23 @@ mod tests {
             serde_json::from_str(&std::fs::read_to_string(run_dir.join("meta.json")).unwrap())
                 .unwrap();
         assert_eq!(meta["environment"]["AUTOMEDON_WORKFLOW_DIR"], "/wf");
-        assert_eq!(meta["environment"]["AUTOMEDON_RUN_DIR"], "/tmp/runs/abc");
+        assert_eq!(
+            meta["environment"]["AUTOMEDON_RUN_DIR"],
+            run_dir.join("scratch").to_string_lossy().into_owned()
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn create_locks_the_run_directory_to_0700_regardless_of_umask() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let tmp = TempDir::new();
+        let run_dir = tmp.0.join("run");
+        let _sink = FileSink::create(run_dir.clone()).unwrap();
+
+        let mode = std::fs::metadata(&run_dir).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o700, "FileSink::create must lock the mode itself");
     }
 
     #[test]

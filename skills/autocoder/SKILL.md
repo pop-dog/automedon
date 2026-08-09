@@ -58,7 +58,7 @@ exit code):
 - `90` — escalated (distilling/checking out the issue failed, the build failed,
   review did not converge, or pushing/opening the PR failed). Diagnose in the
   worktree the Run left in place:
-  - The orchestrator prints the Run's ephemeral scratch directory
+  - The orchestrator prints the Run's scratch directory
     (`$AUTOMEDON_RUN_DIR`) to stderr on a failed Run. The coder leaves
     `FINDINGS.md` (review findings) and `BUILD_FAILURE.md` (build/test output)
     there.

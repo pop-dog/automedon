@@ -1,6 +1,6 @@
 #!/bin/sh
 # `distill` Step: read a GitHub issue reference (number or URL) from stdin,
-# distill it into a concrete TASK.md staged in the ephemeral Run Directory,
+# distill it into a concrete TASK.md staged in the Run Directory,
 # and print the full branch name the agent chose as the out-Message.
 # `checkout` (the next Step) creates the worktree and moves the staged
 # TASK.md into it.
@@ -20,7 +20,7 @@
 # spec is a judgement call worth the strongest model.
 set -u
 
-: "${AUTOMEDON_RUN_DIR:?must be set by the orchestrator (the ephemeral Run Directory)}"
+: "${AUTOMEDON_RUN_DIR:?must be set by the orchestrator (the Run Directory)}"
 
 . "$AUTOMEDON_WORKFLOW_DIR/lib/llm.sh"
 

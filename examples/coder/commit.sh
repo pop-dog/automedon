@@ -11,11 +11,11 @@
 # haiku by default, enough for writing a commit message.
 set -u
 
-# Orchestration scratch lives in the ephemeral Run Directory the engine provides,
-# never in the Repository this Step operates on. Fail loud if it is missing: a cwd
-# fallback would pollute the deliverable and a per-script mktemp would break the
-# cross-Step handoff (review writes the findings that the next code pass reads).
-: "${AUTOMEDON_RUN_DIR:?must be set by the orchestrator (the ephemeral Run Directory)}"
+# Orchestration scratch lives in the Run Directory the engine provides, never in the
+# Repository this Step operates on. Fail loud if it is missing: a cwd fallback would
+# pollute the deliverable and a per-script mktemp would break the cross-Step handoff
+# (review writes the findings that the next code pass reads).
+: "${AUTOMEDON_RUN_DIR:?must be set by the orchestrator (the Run Directory)}"
 
 # The forkable example LLM helper: llm_render fills the prompt template that
 # lives next to this script under prompts/.

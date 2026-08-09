@@ -309,17 +309,20 @@ fn main() {
     let run_id = uuid::Uuid::now_v7();
     let log_dir = runs_dir.join(run_id.to_string());
 
-    // The ephemeral Run Directory ($AUTOMEDON_RUN_DIR): per-Run scratch the engine provides
-    // under the OS temp root, sharing this Run's id with the durable log dir but
-    // with an independent (OS-reaped) lifecycle. Created best-effort
-    // before the first Step runs; a Run whose scratch cannot be made still runs.
-    let run_dir = sinks::run_scratch_dir(&std::env::temp_dir(), &run_id.to_string());
+    // The Run Directory ($AUTOMEDON_RUN_DIR): the `scratch/` region of this Run's
+    // log directory, holding bulk bookkeeping a Step must keep out of the
+    // Repository. Created best-effort before the first Step runs; a Run whose
+    // scratch cannot be made (or locked down) still runs. Only scratch is locked
+    // down here — `FileSink::create` owns the enclosing log directory's mode,
+    // since it is public API that creates that directory for any caller.
+    let run_dir = sinks::run_scratch_dir(&log_dir);
     if let Err(e) = std::fs::create_dir_all(&run_dir) {
         eprintln!(
             "warning: cannot create run directory at {}: {e}",
             run_dir.display()
         );
     }
+    sinks::restrict_to_owner(&run_dir);
 
     // The Step environment: the ambient, Run-constant context every Step
     // receives. The Executor injects it per-spawn, retiring the previous global
@@ -333,7 +336,7 @@ fn main() {
     match FileSink::create(log_dir.clone()) {
         Ok(file) => {
             // Record the populated Step environment once at startup, so the
-            // ephemeral Run Directory is discoverable from the durable log.
+            // Run Directory is discoverable from the durable log.
             file.record_environment(&environment);
             sink_chain.push(Box::new(file));
         }
@@ -363,8 +366,8 @@ fn main() {
     );
 
     // On a failed Run — a non-zero exit or a Fault — point the operator at the
-    // ephemeral Run Directory, the engine's live counterpart to the startup
-    // metadata record, so a Run's scratch is findable without any Step echoing it.
+    // Run Directory, the engine's live counterpart to the startup metadata
+    // record, so a Run's scratch is findable without any Step echoing it.
     let failed = !matches!(outcome, Ok(0));
     if failed {
         eprintln!("run directory: {}", run_dir.display());
