@@ -9,7 +9,7 @@
 # pushing and writing a PR description.
 set -u
 
-: "${AUTOMEDON_RUN_DIR:?must be set by the orchestrator (the ephemeral Run Directory)}"
+: "${AUTOMEDON_RUN_DIR:?must be set by the orchestrator (the Run Directory)}"
 
 . "$AUTOMEDON_WORKFLOW_DIR/lib/llm.sh"
 

@@ -311,9 +311,8 @@ fn main() {
 
     // The Run Directory ($AUTOMEDON_RUN_DIR): the `scratch/` region of this Run's
     // log directory, holding bulk bookkeeping a Step must keep out of the
-    // Repository. Created best-effort before the first Step runs, mode 0700 since
-    // it now persists under the user's state directory; a Run whose scratch
-    // cannot be made (or locked down) still runs.
+    // Repository. Created best-effort before the first Step runs; a Run whose
+    // scratch cannot be made (or locked down) still runs.
     let run_dir = sinks::run_scratch_dir(&log_dir);
     if let Err(e) = std::fs::create_dir_all(&run_dir) {
         eprintln!(
@@ -322,6 +321,7 @@ fn main() {
         );
     }
     restrict_to_owner(&log_dir);
+    restrict_to_owner(&run_dir);
 
     // The Step environment: the ambient, Run-constant context every Step
     // receives. The Executor injects it per-spawn, retiring the previous global
@@ -384,10 +384,11 @@ fn env_var(name: &str) -> Option<String> {
     std::env::var(name).ok().filter(|v| !v.is_empty())
 }
 
-/// Lock a per-Run directory down to `0700`: it holds review findings and build
-/// logs and now persists under the user's state directory, so it must not be
-/// world- or group-readable. Best-effort, like the rest of directory setup — a
-/// Run whose mode cannot be set still runs.
+/// Lock a directory down to `0700`: the Run's log directory holds Step stdout
+/// sidecars carrying full LLM output, and its `scratch/` region holds review
+/// findings and build logs, so neither may be world- or group-readable.
+/// Best-effort, like the rest of directory setup — a Run whose mode cannot be
+/// set still runs.
 #[cfg(unix)]
 fn restrict_to_owner(dir: &Path) {
     use std::os::unix::fs::PermissionsExt;

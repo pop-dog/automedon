@@ -14,11 +14,11 @@
 # coding work this Step does.
 set -u
 
-# Orchestration scratch lives in the ephemeral Run Directory the engine provides,
-# never in the Repository this Step operates on. Fail loud if it is missing: a cwd
-# fallback would pollute the deliverable and a per-script mktemp would break the
-# cross-Step handoff (review writes the findings that the next code pass reads).
-: "${AUTOMEDON_RUN_DIR:?must be set by the orchestrator (the ephemeral Run Directory)}"
+# Orchestration scratch lives in the Run Directory the engine provides, never in the
+# Repository this Step operates on. Fail loud if it is missing: a cwd fallback would
+# pollute the deliverable and a per-script mktemp would break the cross-Step handoff
+# (review writes the findings that the next code pass reads).
+: "${AUTOMEDON_RUN_DIR:?must be set by the orchestrator (the Run Directory)}"
 
 # The forkable example LLM helper: llm_render fills the prompt templates that
 # live next to this script under prompts/.
@@ -44,7 +44,7 @@ task_repo_cd "$task_path" || exit 1
 
 # On a loop-back the agent is re-entered to fix what the deterministic Steps
 # caught: a review's Blocking findings and/or a failing build/test run, each left
-# in its own file in the ephemeral Run Directory. Each applicable fragment is
+# in its own file in the Run Directory. Each applicable fragment is
 # rendered and appended (with a separating space) into the {{REVISE}} slot;
 # a first pass leaves it empty.
 revise=""

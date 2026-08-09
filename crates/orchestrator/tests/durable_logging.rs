@@ -278,4 +278,14 @@ workflows:
     let run_dir = sole_run_dir(&log_dir.0);
     let mode = std::fs::metadata(&run_dir).unwrap().permissions().mode() & 0o777;
     assert_eq!(mode, 0o700, "per-Run directory should be owner-only");
+
+    let scratch_mode = std::fs::metadata(run_dir.join("scratch"))
+        .unwrap()
+        .permissions()
+        .mode()
+        & 0o777;
+    assert_eq!(
+        scratch_mode, 0o700,
+        "scratch directory should be owner-only"
+    );
 }

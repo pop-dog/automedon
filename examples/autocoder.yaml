@@ -6,15 +6,14 @@
 #     orchestrator /path/to/examples/autocoder.yaml --message 42
 #
 # `setup` is a Composite Step running the same-file `setup` sub-Workflow
-# (`distill -> checkout`): `distill` reads the issue and stages a TASK.md in
-# the ephemeral Run Directory, emitting the branch name it chose; `checkout`
-# is the only git-mutating Step — it creates a dedicated sibling worktree for
-# that branch and moves the staged TASK.md into it, emitting its
-# worktree-absolute path. `coder` is a cross-file Composite reusing
-# `coder.yaml` unchanged over that path — every coder Step `task_repo_cd`s
-# into the worktree the message names, so it edits, builds, and commits
-# there regardless of this Workflow's own cwd. `create-pr` then pushes the
-# branch and opens the PR.
+# (`distill -> checkout`): `distill` reads the issue and stages a TASK.md in the
+# Run Directory, emitting the branch name it chose; `checkout` is the only
+# git-mutating Step — it creates a dedicated sibling worktree for that branch
+# and moves the staged TASK.md into it, emitting its worktree-absolute path.
+# `coder` is a cross-file Composite reusing `coder.yaml` unchanged over that
+# path — every coder Step `task_repo_cd`s into the worktree the message names,
+# so it edits, builds, and commits there regardless of this Workflow's own cwd.
+# `create-pr` then pushes the branch and opens the PR.
 #
 # Every Step's `0` Gate advances to the next stage; every other Gate escalates
 # (`{ exit: 90 }`, the reserved "escalate to user" band) — a failure anywhere
@@ -69,10 +68,9 @@ workflows:
 
     steps:
       distill:
-        # Agent Step: reads the GitHub issue, stages TASK.md in the ephemeral
-        # Run Directory, and emits the branch name it chose (or, on
-        # recovery, the branch name of a worktree already staged for this
-        # issue).
+        # Agent Step: reads the GitHub issue, stages TASK.md in the Run
+        # Directory, and emits the branch name it chose (or, on recovery, the
+        # branch name of a worktree already staged for this issue).
         command: "$AUTOMEDON_WORKFLOW_DIR/autocoder/distill.sh"
         env:
           model: opus
