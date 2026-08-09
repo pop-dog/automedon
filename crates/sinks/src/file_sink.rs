@@ -164,16 +164,22 @@ impl Sink for FileSink {
     }
 }
 
-/// Lock a directory down to `0700`. Best-effort: a Run whose mode cannot be
-/// set still runs.
+/// Lock a per-Run directory down to `0700`. Everything a Run writes under its
+/// own directory is owner-only: the events log and Step stdout sidecars carry
+/// full LLM output, and the `scratch/` region carries review findings and build
+/// logs. `create_dir_all` leaves the mode to the umask, so callers that create
+/// such a directory apply this to it.
+///
+/// Best-effort: a Run whose mode cannot be set still runs. A no-op off Unix,
+/// where the mode has no meaning.
 #[cfg(unix)]
-fn restrict_to_owner(dir: &std::path::Path) {
+pub fn restrict_to_owner(dir: &std::path::Path) {
     use std::os::unix::fs::PermissionsExt;
     let _ = std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700));
 }
 
 #[cfg(not(unix))]
-fn restrict_to_owner(_dir: &std::path::Path) {}
+pub fn restrict_to_owner(_dir: &std::path::Path) {}
 
 /// The sidecar filename for a Step's output: `<step>.<activation>.<stream>`.
 fn sidecar_name(step: &str, activation: u32, stream: Stream) -> String {
